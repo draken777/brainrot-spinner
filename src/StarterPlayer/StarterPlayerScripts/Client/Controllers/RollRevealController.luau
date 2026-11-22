@@ -1,0 +1,353 @@
+--!strict
+-- Rolling animation after a dice roll: the dice's brainrots spin in 3D in the middle of the screen
+-- on a soft glow, switching faster then slower, and land on the one the server picked. Each shows
+-- its "1 in N" odds above and its name below. Two round buttons above the hotbar are always there:
+-- AUTO (keep rolling the dice you hold) and HIDE (show results as a short message instead).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Brainrots = require(ReplicatedStorage.Shared.Config.Brainrots)
+local Dice = require(ReplicatedStorage.Shared.Config.Dice)
+local Economy = require(ReplicatedStorage.Shared.Economy)
+local GamePasses = require(ReplicatedStorage.Shared.Config.GamePasses)
+local Format = require(ReplicatedStorage.Shared.Util.Format)
+local Icons = require(ReplicatedStorage.Shared.Config.Icons)
+local Net = require(ReplicatedStorage.Shared.Net)
+local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
+local Variants = require(ReplicatedStorage.Shared.Config.Variants)
+local State = require(script.Parent.Parent.State)
+local BrainrotViewport = require(script.Parent.Parent.Ui.BrainrotViewport)
+local BigReveal = require(script.Parent.Parent.Ui.BigReveal)
+local Components = require(script.Parent.Parent.Ui.Components)
+local Effects = require(script.Parent.Parent.Ui.Effects)
+local SettingsController = require(script.Parent.SettingsController)
+local UIController = require(script.Parent.UIController)
+
+local create, label = Components.create, Components.label
+
+local RollRevealController = {}
+
+-- Rolled unit keys still spinning on screen (key -> how many), so the inventory can keep them out
+-- of sight until they're revealed. `revealed` fires when one lands.
+RollRevealController.pending = {} :: { [string]: number }
+RollRevealController.revealed = Signal.new() :: Signal.Signal<>
+
+local SPIN_SECONDS = 2.8
+local FIRST_DELAY, SLOWDOWN = 0.06, 1.12
+local SHOW_SECONDS = 2.5
+local CARD_WIDTH, CARD_HEIGHT = 260, 280 -- the spinning model's box
+local SPIN_SPEED = 1.6 -- model turns, radians per second
+
+local overlay: Frame
+local content: Frame
+local stage: Frame
+local oddsLabel: TextLabel
+local nameLabel: TextLabel
+local detailLabel: TextLabel
+local popScale: UIScale
+local glow: { Frame } = {}
+local scale: UIScale
+local shown: ViewportFrame? = nil
+local playId = 0
+local bigActive = false -- a fullscreen reveal is on screen
+local hidden = false -- HIDE: results as a short message, no popup (this session only)
+local orbitCenter, orbitOffset = Vector3.zero, Vector3.new(0, 0, -10) -- the spinning camera's circle
+
+-- The one-line result shown when there's no animation (Auto Skip) or while a big reveal runs.
+local function quickResult(key: string, autoSold: boolean)
+	local def, variant = Economy.unit(key)
+	if not def then
+		return
+	end
+	local name = if variant.id ~= Variants.NORMAL then `{variant.displayName} {def.displayName}` else def.displayName
+	local order = Rarities[def.rarity].order
+	if autoSold then
+		UIController.toast(`Auto sold {name} for {Format.money(Economy.sellPrice(key))}`, "info")
+	else
+		UIController.toast(`You got a {def.rarity} {name}!`, if order >= 3 then "reward" else "success")
+	end
+	Components.playSound(if order >= 4 then "bigWin" elseif order >= 3 then "reward" else "purchase")
+end
+
+-- Chance of one particular brainrot (and variant) from this dice, as "1 in N" (base odds,
+-- before luck).
+local function oneIn(dice: Dice.DiceDef, def: Brainrots.BrainrotDef, variant: Variants.VariantDef?): string
+	local sameRarity = 0
+	for _, id in dice.pool do
+		if Brainrots.byId[id].rarity == def.rarity then
+			sameRarity += 1
+		end
+	end
+	local percent = (dice.weights[def.rarity] or 0) / math.max(sameRarity, 1)
+	if variant and variant.id ~= Variants.NORMAL then
+		percent *= variant.chance / 100
+	end
+	return `1 in {Format.formatNumber(math.max(1, math.floor(100 / percent + 0.5)))}`
+end
+
+local function show(dice: Dice.DiceDef, def: Brainrots.BrainrotDef, variant: Variants.VariantDef?)
+	if shown then
+		shown:Destroy()
+	end
+	shown = BrainrotViewport.create(def, stage, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), variant)
+	local model = shown:FindFirstChildOfClass("Model")
+	local camera = shown.CurrentCamera
+	if model and camera then
+		orbitCenter = model:GetBoundingBox().Position
+		orbitOffset = camera.CFrame.Position - orbitCenter
+	end
+	local color = if variant and variant.id ~= Variants.NORMAL then variant.color else Rarities[def.rarity].color
+	oddsLabel.Text = oneIn(dice, def, variant)
+	nameLabel.Text = if variant and variant.id ~= Variants.NORMAL then `{variant.displayName} {def.displayName}` else def.displayName
+	nameLabel.TextColor3 = Color3.new(1, 1, 1)
+	-- A quick pop each time it switches.
+	popScale.Scale = 0.85
+	TweenService:Create(popScale, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	for _, ring in glow do
+		ring.BackgroundColor3 = color
+	end
+end
+
+local function play(diceId: string, resultKey: string, autoSold: boolean)
+	local dice = Dice.byId[diceId]
+	local result, variant = Economy.unit(resultKey)
+	if not dice or not result then
+		return
+	end
+	local skip = GamePasses.owns(Players.LocalPlayer, "autoSkip") and SettingsController.get("skipAnimation") == true
+	if skip or bigActive or hidden then
+		quickResult(resultKey, autoSold)
+		return
+	end
+	playId += 1
+	local myPlay = playId
+	local pending = RollRevealController.pending
+	pending[resultKey] = (pending[resultKey] or 0) + 1
+	local function reveal()
+		pending[resultKey] = if (pending[resultKey] or 0) > 1 then pending[resultKey] - 1 else nil
+		RollRevealController.revealed:Fire()
+	end
+	-- Shrink to fit small screens, like phones.
+	local fit = math.min(1, workspace.CurrentCamera.ViewportSize.Y / 760)
+	overlay.Visible = true
+	detailLabel.Text = `Rolling {dice.displayName}...`
+	scale.Scale = fit
+	Components.playSound("roll", 0.8)
+
+	-- Flick through the dice's brainrots, slowing down like a wheel.
+	local elapsed, delay = 0, FIRST_DELAY
+	while elapsed < SPIN_SECONDS and myPlay == playId do
+		show(dice, Brainrots.byId[dice.pool[math.random(1, #dice.pool)]])
+		Components.playSound("click")
+		task.wait(delay)
+		elapsed += delay
+		delay *= SLOWDOWN
+	end
+	reveal()
+	if myPlay ~= playId then
+		return
+	end
+
+	show(dice, result, variant)
+	nameLabel.TextColor3 = if variant.id ~= Variants.NORMAL then variant.color else Rarities[result.rarity].color
+	local multiplier = if State.data then Economy.incomeMultiplier(State.data) else 1
+	local special = variant.id ~= Variants.NORMAL
+	local prefix = if special then `{variant.displayName} {result.rarity}` else result.rarity
+	local incomeText = `+{Format.money(Economy.unitIncome(resultKey) * multiplier)}/s`
+	detailLabel.Text = `{prefix}  ·  {incomeText}`
+	-- A rare variant celebrates like a rarer brainrot.
+	local order = Rarities[result.rarity].order
+	if special and variant.chance <= 2.5 then
+		order = math.max(order, 4)
+	end
+
+	-- Rare enough rolls get the fullscreen reveal instead; players pick the rarity in Settings.
+	local from = Rarities[SettingsController.get("revealFrom") :: any]
+	if from and order >= from.order and not autoSold then
+		overlay.Visible = false
+		bigActive = true
+		BigReveal.play(overlay.Parent :: Instance, result, variant, incomeText)
+		bigActive = false
+		return
+	end
+	if autoSold then
+		detailLabel.Text = `Auto sold for {Format.money(Economy.sellPrice(resultKey))}`
+	end
+	local color = if special then variant.color else Rarities[result.rarity].color
+	Components.playSound(if order >= 4 then "bigWin" elseif order >= 3 then "reward" else "purchase")
+	if order >= 3 or special then
+		Effects.flash(overlay, color)
+	end
+	if order >= 4 then
+		Effects.confetti(overlay, if order >= 6 then 70 else 40, color)
+	end
+	scale.Scale = fit * 0.7
+	TweenService:Create(scale, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fit }):Play()
+
+	task.wait(SHOW_SECONDS)
+	if myPlay == playId then
+		overlay.Visible = false
+	end
+end
+
+local function pointer(side: number)
+	-- A long white spike pointing at the character from the side.
+	create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, side * (CARD_WIDTH / 2 + 80), 0.5, 0),
+		Size = UDim2.fromOffset(150, 10),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Parent = content,
+	}, {
+		Components.corner(4),
+		create("UIGradient", {
+			Transparency = NumberSequence.new(if side < 0 then 0.8 else 0, if side < 0 then 0 else 0.8),
+		}),
+	})
+end
+
+local function build()
+	local gui = UIController.cashLabel and UIController.cashLabel:FindFirstAncestorOfClass("ScreenGui")
+	overlay = create("Frame", {
+		Name = "RollReveal",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 10,
+		Parent = gui,
+	})
+	-- Everything sits in a centered box so the pop-in scales around the middle of the screen.
+	content = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.42), -- a little high, so the AUTO and HIDE buttons stay clear
+		Size = UDim2.fromOffset(760, 560),
+		BackgroundTransparency = 1,
+		Parent = overlay,
+	})
+	scale = create("UIScale", { Parent = content })
+
+	-- A soft glow behind the character: stacked circles, fainter as they grow.
+	for i, transparency in { 0.55, 0.7, 0.85 } do
+		local size = CARD_HEIGHT * (0.6 + i * 0.25)
+		table.insert(glow, create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(size, size),
+			BackgroundTransparency = transparency,
+			Parent = content,
+		}, { Components.corner(math.floor(size / 2)) }))
+	end
+	pointer(-1)
+	pointer(1)
+
+	stage = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(CARD_WIDTH, CARD_HEIGHT),
+		BackgroundTransparency = 1,
+		Parent = content,
+	})
+	popScale = create("UIScale", { Parent = stage })
+	oddsLabel = label({
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, -30, 0.5, -CARD_HEIGHT / 2 + 6),
+		Size = UDim2.fromOffset(260, 56),
+		Rotation = -6,
+		Text = "",
+		MaxTextSize = 50,
+		Parent = content,
+	})
+	Components.textOutline(oddsLabel, 3)
+	nameLabel = label({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.5, CARD_HEIGHT / 2 - 6),
+		Size = UDim2.fromOffset(520, 48),
+		Text = "",
+		MaxTextSize = 44,
+		Parent = content,
+	})
+	Components.textOutline(nameLabel, 3)
+	detailLabel = label({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.5, CARD_HEIGHT / 2 + 44),
+		Size = UDim2.fromOffset(420, 30),
+		Text = "",
+		MaxTextSize = 26,
+		Parent = content,
+	})
+	Components.textOutline(detailLabel, 2)
+
+	-- The camera circles the model, so it turns smoothly the whole time it's on screen.
+	RunService.RenderStepped:Connect(function()
+		local view = shown
+		local camera = view and view.CurrentCamera
+		if overlay.Visible and camera then
+			local turn = CFrame.Angles(0, os.clock() * SPIN_SPEED, 0)
+			camera.CFrame = CFrame.lookAt(orbitCenter + turn:VectorToWorldSpace(orbitOffset), orbitCenter)
+		end
+	end)
+end
+
+-- A big round dark button with an icon and a word under it, for the bar above the hotbar.
+local function roundButton(name: string, icon: string, order: number, onClick: () -> ()): (TextButton, TextLabel)
+	local button = Components.button({
+		Name = name,
+		Text = "",
+		Color = Color3.fromRGB(35, 28, 55),
+		Size = UDim2.fromOffset(76, 76),
+		Position = UDim2.fromOffset((order - 1) * 94, 0),
+		Parent = UIController.bottomBar(),
+	}, onClick)
+	button:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
+	create("ImageLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.08), Size = UDim2.fromScale(0.56, 0.56), BackgroundTransparency = 1, Image = icon, ScaleType = Enum.ScaleType.Fit, Parent = button })
+	local word = label({ Position = UDim2.fromScale(0, 0.64), Size = UDim2.fromScale(1, 0.3), Text = name, MaxTextSize = 18, Parent = button })
+	Components.textOutline(word, 2)
+	return button, word
+end
+
+local function buildButtons()
+	UIController.bottomBar().ZIndex = 20 -- above the roll popup
+	local auto, autoWord = roundButton("AUTO", Icons.autoSpin or "", 1, function()
+		SettingsController.set("autoSpin", SettingsController.get("autoSpin") ~= true)
+	end)
+	local function paintAuto()
+		local on = SettingsController.get("autoSpin") == true
+		auto.BackgroundColor3 = if on then Components.Theme.Green else Color3.fromRGB(35, 28, 55)
+		autoWord.Text = if on then "AUTO ON" else "AUTO"
+	end
+	SettingsController.changed:Connect(paintAuto)
+	State.changed:Connect(paintAuto)
+	paintAuto()
+
+	local hide: TextButton, hideWord: TextLabel
+	hide, hideWord = roundButton("HIDE", Icons.hide or "", 2, function()
+		hidden = not hidden
+		if hidden then
+			overlay.Visible = false
+		end
+		hide.BackgroundColor3 = if hidden then Components.Theme.Purple else Color3.fromRGB(35, 28, 55)
+		hideWord.Text = if hidden then "SHOW" else "HIDE"
+	end)
+end
+
+function RollRevealController.start()
+	build()
+	buildButtons()
+	SettingsController.addToPanel("revealFrom", "Cutscene from", Components.Theme.Purple, "Rolls this rare or better play the fullscreen cutscene")
+	-- Only Auto Skip owners see this one.
+	local skipButton = SettingsController.addToPanel("skipAnimation", "Skip animation", Components.Theme.Blue, "Auto Skip pass: show roll results right away")
+	local holder = skipButton.Parent :: GuiObject
+	local function showSkip()
+		holder.Visible = GamePasses.owns(Players.LocalPlayer, "autoSkip")
+	end
+	Players.LocalPlayer:GetAttributeChangedSignal("Pass_autoSkip"):Connect(showSkip)
+	showSkip()
+	Net.event("RollResult").OnClientEvent:Connect(function(diceId: string, resultKey: string, autoSold: boolean?)
+		task.spawn(play, diceId, resultKey, autoSold == true)
+	end)
+end
+
+return RollRevealController
