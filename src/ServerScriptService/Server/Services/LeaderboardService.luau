@@ -1,6 +1,7 @@
 --!strict
 -- Global leaderboards next to the market (top cash earned, rebirths, Index count), each backed
--- by an OrderedDataStore and refreshed every few minutes.
+-- by an OrderedDataStore and refreshed every few minutes. A player's scores are also written when
+-- they leave, so the boards don't miss their last few minutes.
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -61,7 +62,7 @@ end
 
 local BOARDS: { BoardDef } = {
 	-- "TopCash" held raw values capped at 2^53; V2 is log-scaled, so it starts as a new store.
-	{ store = "TopCashV2", title = "Top Cash", color = Color3.fromRGB(255, 210, 60), value = function(data)
+	{ store = "TopCashV2", title = "Top Earned", color = Color3.fromRGB(255, 210, 60), value = function(data)
 		return data.totalEarned
 	end, format = Format.money, logScale = true },
 	{ store = "TopRebirths", title = "Top Rebirths", color = Color3.fromRGB(255, 90, 170), value = function(data)
@@ -71,6 +72,7 @@ local BOARDS: { BoardDef } = {
 }
 
 local names: { [number]: string } = {}
+local stores: { [BoardDef]: OrderedDataStore } = {}
 
 local function nameFor(userId: number): string
 	if names[userId] then
@@ -133,15 +135,19 @@ local function buildBoard(parent: Instance, def: BoardDef, cframe: CFrame): { { 
 	return faces
 end
 
+local function writeScore(def: BoardDef, store: OrderedDataStore, player: Player)
+	local data = DataService.get(player)
+	if data and not isHidden(player.UserId) then
+		local score = encode(def, def.value(data))
+		pcall(function()
+			store:SetAsync(tostring(player.UserId), score)
+		end)
+	end
+end
+
 local function refresh(def: BoardDef, store: OrderedDataStore, faces: { { TextLabel } })
 	for _, player in Players:GetPlayers() do
-		local data = DataService.get(player)
-		if data and not isHidden(player.UserId) then
-			local score = encode(def, def.value(data))
-			pcall(function()
-				store:SetAsync(tostring(player.UserId), score)
-			end)
-		end
+		writeScore(def, store, player)
 	end
 
 	local ok, pages = pcall(function()
@@ -186,6 +192,7 @@ function LeaderboardService.start()
 			warn(`[LeaderboardService] {def.title} unavailable: {store}`)
 			continue
 		end
+		stores[def] = store
 		task.spawn(function()
 			task.wait(10) -- let the first players' data load
 			while true do
@@ -194,6 +201,12 @@ function LeaderboardService.start()
 			end
 		end)
 	end
+	-- Runs before DataService forgets them: its PlayerRemoving save yields first.
+	Players.PlayerRemoving:Connect(function(player: Player)
+		for def, store in stores do
+			task.spawn(writeScore, def, store, player)
+		end
+	end)
 end
 
 return LeaderboardService

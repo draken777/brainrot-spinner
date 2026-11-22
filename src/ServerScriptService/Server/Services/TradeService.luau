@@ -4,7 +4,10 @@
 -- brainrots (not placed ones), and the swap happens when both press Ready. The two offers' income
 -- must be within Settings.TradeMaxDifference (10%) of each other. Changing an offer clears both
 -- Ready marks, so nobody can swap something out at the last second. The server checks every
--- brainrot again right before the swap.
+-- brainrot again right before the swap. Every finished trade is written to the "TradeLog"
+-- DataStore (key "<UTC date>/<id>"), so scam or duplication reports can be checked later.
+local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -26,6 +29,7 @@ local invites: { [Player]: { from: Player, expires: number } } = {} -- keyed by 
 local canRequest = RateLimit.new(3)
 local canAct = RateLimit.new(Settings.RequestCooldown)
 
+local logStore: DataStore? = nil
 local inviteRemote = Net.event("TradeInvite")
 local updateRemote = Net.event("TradeUpdate")
 
@@ -97,6 +101,26 @@ local function valid(session: Session): boolean
 	return true
 end
 
+-- Records a finished trade. Runs in the background; a failed write only warns.
+local function logTrade(session: Session)
+	local store = logStore
+	if not store then
+		return
+	end
+	local entry = {
+		time = os.time(),
+		a = { userId = session.a.player.UserId, name = session.a.player.Name, gave = table.clone(session.a.offer) },
+		b = { userId = session.b.player.UserId, name = session.b.player.Name, gave = table.clone(session.b.offer) },
+	}
+	local key = `{os.date("!%Y-%m-%d")}/{HttpService:GenerateGUID(false)}`
+	task.spawn(function()
+		local ok, err = pcall(store.SetAsync, store, key, entry)
+		if not ok then
+			warn(`[TradeService] Could not log trade {key}: {err}`)
+		end
+	end)
+end
+
 local function swap(session: Session)
 	if not valid(session) or not Economy.tradeBalanced(session.a.offer, session.b.offer) then
 		close(session, "Trade cancelled: something changed.")
@@ -116,6 +140,7 @@ local function swap(session: Session)
 		BrainrotService.changed(side.player) -- also takes away any held Tool of a traded brainrot
 		DataService.saveNow(side.player)
 	end
+	logTrade(session)
 	close(session, "Trade complete!")
 end
 
@@ -218,6 +243,12 @@ local function addPrompt(player: Player, character: Model)
 end
 
 function TradeService.start()
+	local ok, result = pcall(DataStoreService.GetDataStore, DataStoreService, "TradeLog")
+	if ok then
+		logStore = result
+	else
+		warn(`[TradeService] Trade log unavailable: {result}`)
+	end
 	Net.event("TradeRespond").OnServerEvent:Connect(respond)
 	Net.event("TradeAction").OnServerEvent:Connect(action)
 	local function onPlayer(player: Player)

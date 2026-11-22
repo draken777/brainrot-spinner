@@ -120,6 +120,9 @@ local function makeCard(holder: Frame, slot: number, width: number, gap: number)
 	-- Bounce, wobble and pulse, each card a little out of step with the others.
 	local offset = slot * 0.7
 	RunService.RenderStepped:Connect(function()
+		if not holder.Visible then
+			return -- hidden when there's nothing to sell
+		end
 		local t = os.clock() + offset
 		icon.Position = UDim2.fromScale(0.5, 0.42 - math.abs(math.sin(t * 3)) * 0.06)
 		icon.Rotation = math.sin(t * 1.5) * 8

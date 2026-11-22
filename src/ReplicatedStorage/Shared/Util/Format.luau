@@ -1,5 +1,9 @@
 --!strict
-local SUFFIXES = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
+-- Each step is 1000x the last. AdminService's /cash parser reads these same suffixes.
+local SUFFIXES = {
+	"", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", -- up to 1e30
+	"Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg", -- up to 1e63
+}
 
 local function formatNumber(n: number): string
 	local i = 1
@@ -26,4 +30,4 @@ local function duration(seconds: number): string
 	return string.format("%d:%02d", m, s)
 end
 
-return { formatNumber = formatNumber, money = money, duration = duration }
+return { formatNumber = formatNumber, money = money, duration = duration, SUFFIXES = SUFFIXES }

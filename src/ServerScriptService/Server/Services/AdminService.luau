@@ -8,7 +8,7 @@
 --                           gives that player the game pass for free, for good
 --   /tag <tag|none> <name>  gives a player a tag from Config/Tags (e.g. /tag vip Gutdirs), with
 --                           its passes, or takes it away with "none"
---   /cash <amount> [name]   gives cash (to you, or to a player); amounts like 500, 2.5M, 1T
+--   /cash <amount> [name]   gives cash (to you, or to a player); amounts like 500, 2.5M, 1T, 3Qi
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextChatService = game:GetService("TextChatService")
@@ -26,9 +26,15 @@ local GamePassService = require(script.Parent.GamePassService)
 local AdminService = {}
 
 local GROUP_OWNER_RANK = 255
-local MAX_CASH_GIFT = 1e30
--- Letters /cash accepts after a number, e.g. 2.5M.
-local SUFFIXES: { [string]: number } = { k = 1e3, m = 1e6, b = 1e9, t = 1e12, qd = 1e15, qn = 1e18 }
+local MAX_CASH_GIFT = 1e60
+-- Letters /cash accepts after a number, e.g. 2.5M or 3qi: the same suffixes the game shows
+-- (Util/Format), plus the older qd/qn spellings.
+local SUFFIXES: { [string]: number } = { qd = 1e15, qn = 1e18 }
+for i, suffix in Format.SUFFIXES do
+	if suffix ~= "" then
+		SUFFIXES[string.lower(suffix)] = 1000 ^ (i - 1)
+	end
+end
 -- Chat command -> the game pass it gives (Config/GamePasses).
 local GIFT_COMMANDS = {
 	["/speed"] = "speed",
