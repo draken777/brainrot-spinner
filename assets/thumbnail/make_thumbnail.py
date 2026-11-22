@@ -1,6 +1,7 @@
 """Renders the game thumbnail (1920x1080) in Blender from the game's own brainrot models.
 
   blender -b --python assets/thumbnail/make_thumbnail.py -- [out.png]
+  blender -b --python assets/thumbnail/make_thumbnail.py -- icon [out.png]   (512x512 game icon)
 
 Layout, following what top Roblox spin games do: one big hero (a Rainbow brainrot on a podium,
 light rays behind it) with an in-game style floating label (name, mutation, income), a shocked
@@ -339,7 +340,10 @@ def hero(target_height, location, rotation):
 
 # ---------------------------------------------------------------- scene
 
-def build(out):
+def setup(out, width, height):
+    """Empty scene with render settings and a purple sky; sets the image size used by screen()."""
+    global WIDTH, HEIGHT
+    WIDTH, HEIGHT = width, height
     mm.clear_scene()
     scene = bpy.context.scene
     scene.render.engine = 'BLENDER_EEVEE'
@@ -357,6 +361,9 @@ def build(out):
     world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.8
     scene.world = world
 
+
+def build(out):
+    setup(out, 1920, 1080)
     cam = make_camera()
     hero_x = 3.6
 
@@ -424,6 +431,49 @@ def build(out):
     print("THUMBNAIL", out)
 
 
+def build_icon(out):
+    """The square game icon: the same rainbow hero up close in front of the rays, a dice, and the
+    logo big enough to read at the small sizes icons are shown at."""
+    setup(out, 1024, 1024)
+    scene = bpy.context.scene  # 1024x1024; Roblox scales it to its 512x512 icon
+    cam = link(bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam")))
+    cam.data.lens, cam.data.sensor_width = 35, 36
+    cam.location = (0, -11.0, 3.0)
+    cam.rotation_euler = (Vector((0, 0, 4.3)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    scene.camera = cam
+    bpy.context.view_layer.update()
+
+    key = link(bpy.data.objects.new("Key", bpy.data.lights.new("Key", 'SUN')))
+    key.data.energy, key.data.angle = 3.2, math.radians(8)
+    key.rotation_euler = (math.radians(55), math.radians(-25), math.radians(-30))
+    rim = link(bpy.data.objects.new("Rim", bpy.data.lights.new("Rim", 'POINT')))
+    rim.data.energy, rim.data.color, rim.data.shadow_soft_size = 3000, (1, 0.6, 0.9), 2
+    rim.location = (1, 4, 7)
+
+    sunburst((0, 10, 3.6), rays=22)
+    halo((0, 6, 3.6), [(5.2, 0.07), (4.3, 0.09), (3.4, 0.11), (2.6, 0.14)])
+    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, 0))
+    bpy.context.active_object.data.materials.append(mat("Floor", (110, 40, 170), rough=0.25))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=2.8, depth=0.5, location=(0, 0.5, 0.25))
+    bpy.context.active_object.data.materials.append(mat("Podium", (255, 195, 50), rough=0.25, metal=0.6))
+
+    hero(7.0, (0.3, 0.5, 0.5), (0, 0, -15))
+    dice("IconDice", 1.9, (150, 70, 255), (255, 255, 255), (-3.0, -3.4, 1.4), (25, 38, 18), glow=0.6)
+    dice("IconDice2", 1.0, (255, 210, 60), (255, 255, 255), (3.2, -3.0, 0.9), (10, 20, 35))
+    facing = cam.rotation_euler.copy()
+    for i, (x, z, size) in enumerate(((-2.6, 4.6, 0.35), (3.0, 4.0, 0.3), (2.4, 2.4, 0.22), (-1.9, 2.0, 0.2))):
+        sparkle(f"IconSpark{i}", (x, -1.5, z), size, facing=facing)
+
+    text(cam, "BRAINROT", 0, 0.81, 0.165, [(255, 230, 70), (255, 150, 30)], tilt=4)
+    text(cam, "SPINNER", 0, 0.6, 0.165, [(120, 220, 255), (40, 120, 255)], tilt=4)
+
+    bpy.ops.render.render(write_still=True)
+    print("ICON", out)
+
+
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    build(os.path.abspath(args[0]) if args else os.path.join(HERE, "thumbnail_v3.png"))
+    if args and args[0] == "icon":
+        build_icon(os.path.abspath(args[1]) if len(args) > 1 else os.path.join(HERE, "icon_v3.png"))
+    else:
+        build(os.path.abspath(args[0]) if args else os.path.join(HERE, "thumbnail_v3.png"))

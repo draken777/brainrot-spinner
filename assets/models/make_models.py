@@ -40,7 +40,7 @@ for module in (chars_common, chars_rare, chars_epic, chars_legendary, chars_pets
 BATCHES = {
     "batch1": ["la_vaca_saturno_saturnita", "tralalero_tralala", "ballerina_cappuccina", "brr_brr_patapim",
                "bombardino_crocodilo", "chimpanzini_bananini", "lirili_larila", "bombombini_gusini",
-               "cappuccino_assassino", "trippi_troppi", "boneca_ambalabu"],
+               "cappuccino_assassino", "trippi_troppi", "boneca_ambalabu", "tung_tung_tung_sahur"],
     "batch2": ["girafa_celestre", "frigo_camello", "glorbo_fruttodrillo", "trulimero_trulicina", "bobritto_bandito",
                "il_cacto_hipopotamo", "ta_ta_ta_sahur", "burbaloni_dogolini", "espressona_signora"],
     "batch3": ["bananita_dolfinita", "blueberrinni_octopussini", "bobrini_cocosini", "brri_brri_bicus",
