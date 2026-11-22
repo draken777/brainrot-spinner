@@ -1,7 +1,15 @@
 --!strict
 -- Loads each player's data on join and saves it on leave, every autosave and on shutdown.
 -- Other services read and change data through DataService.get; this module does all DataStore calls.
+--
+-- Session lock: while a server has a player's data open, the save holds `session` = this server's
+-- id and the last time it saved. Another server that loads the same player waits for that lock to
+-- be released (the old server clears it on leave), so a quick rejoin or server hop can't load an
+-- older save and duplicate brainrots. A lock nobody refreshed for SESSION_STALE seconds (a crashed
+-- server) is ignored, and after LOCK_WAIT seconds the new server takes over. A server that finds
+-- its lock taken stops saving that player and kicks them.
 local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -23,6 +31,10 @@ local STORE_NAME = "PlayerData"
 local MAX_ATTEMPTS = 3
 local SHUTDOWN_TIMEOUT = 25
 local STUDIO_NO_ACCESS = "Studio access to APIs is not allowed"
+local SESSION_STALE = 150 -- seconds; autosave refreshes the lock every Settings.AutosaveSeconds
+local LOCK_WAIT = 30 -- seconds to wait for another server to let go before taking over
+local LOCK_RETRY_SECONDS = 3
+local SERVER_ID = HttpService:GenerateGUID(false)
 
 local DataService = {}
 
@@ -57,6 +69,51 @@ local function retry(label: string, fn: () -> any): (boolean, any)
 	return false, nil
 end
 
+-- Whether the stored save is open in another server that is still saving it.
+local function lockedByOther(stored: any): boolean
+	local session = if type(stored) == "table" then stored.session else nil
+	return type(session) == "table"
+		and session.id ~= SERVER_ID
+		and type(session.time) == "number"
+		and os.time() - session.time < SESSION_STALE
+end
+
+-- Reads the save and claims its lock. Waits while another server holds it, and takes it over
+-- after LOCK_WAIT. Returns whether the read worked and the stored data.
+local function loadAndLock(player: Player, currentStore: DataStore): (boolean, any)
+	local deadline = os.clock() + LOCK_WAIT
+	while true do
+		local locked = false
+		local takeOver = os.clock() >= deadline
+		local ok, raw = retry(`Load {player.Name}`, function()
+			local loaded = nil
+			currentStore:UpdateAsync(keyFor(player), function(stored)
+				loaded, locked = stored, false
+				if type(stored) ~= "table" then
+					return nil -- a new player: nothing to lock yet, the first save does it
+				end
+				if not takeOver and lockedByOther(stored) then
+					locked = true
+					return nil
+				end
+				stored.session = { id = SERVER_ID, time = os.time() }
+				return stored
+			end)
+			return loaded
+		end)
+		if not ok or not locked then
+			if ok and takeOver then
+				warn(`[DataService] Took over {player.Name}'s data from a server that didn't let go`)
+			end
+			return ok, raw
+		end
+		if player.Parent ~= Players then
+			return false, nil -- left while waiting
+		end
+		task.wait(LOCK_RETRY_SECONDS)
+	end
+end
+
 local function loadPlayer(player: Player)
 	if profiles[player] then
 		return
@@ -65,9 +122,7 @@ local function loadPlayer(player: Player)
 	local ok, raw = false, nil
 	local currentStore = store
 	if currentStore then
-		ok, raw = retry(`Load {player.Name}`, function()
-			return currentStore:GetAsync(keyFor(player))
-		end)
+		ok, raw = loadAndLock(player, currentStore)
 	end
 
 	if player.Parent ~= Players then
@@ -106,14 +161,29 @@ local function savePlayer(player: Player, profile: Profile)
 	end
 
 	activeSaves += 1
+	local lost = false
 	local ok = retry(`Save {player.Name}`, function()
-		currentStore:UpdateAsync(keyFor(player), function()
-			return profile.data
+		currentStore:UpdateAsync(keyFor(player), function(stored)
+			local session = if type(stored) == "table" then stored.session else nil
+			lost = type(session) == "table" and session.id ~= SERVER_ID
+			if lost then
+				return nil -- another server has this player now; don't overwrite its save
+			end
+			local out = table.clone(profile.data) :: any
+			-- Released (they left or the server is closing): free the lock for the next server.
+			out.session = if profile.released then nil else { id = SERVER_ID, time = os.time() }
+			return out
 		end)
 	end)
 	activeSaves -= 1
 
-	if not ok then
+	if lost then
+		profile.canSave = false
+		warn(`[DataService] {player.Name}'s data is open in another server; stopped saving it here`)
+		if player.Parent == Players then
+			player:Kick("Your data was opened in another server. Please rejoin.")
+		end
+	elseif not ok then
 		warn(`[DataService] Gave up saving {player.Name}; the next save will try again`)
 	end
 end

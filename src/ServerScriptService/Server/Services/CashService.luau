@@ -1,7 +1,8 @@
 --!strict
 -- Owns every player's Cash and pays income each tick: onto the cash pad of the pedestal that earned
 -- it (CollectService), or straight to the player with the Auto Collect pass. Only the server writes cash; the saved value
--- lives in DataService and leaderstats mirrors it for display.
+-- lives in DataService. leaderstats shows it short ("$1.2Qi") for the player list, and the exact
+-- number is the player's "Cash" attribute, which the client reads.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,13 +15,19 @@ local DataService = require(script.Parent.DataService)
 
 local CashService = {}
 
-type Stats = { cash: NumberValue, rebirths: IntValue }
+type Stats = { cash: StringValue, rebirths: IntValue }
 
 local stats: { [Player]: Stats } = {}
 
 local function isValidAmount(amount: number): boolean
 	-- Rejects NaN, negatives and infinity.
 	return amount == amount and amount >= 0 and amount < math.huge
+end
+
+-- Updates what the player list and the client see.
+local function show(player: Player, playerStats: Stats, amount: number)
+	playerStats.cash.Value = Format.money(amount)
+	player:SetAttribute("Cash", math.floor(amount))
 end
 
 local function write(player: Player, amount: number): boolean
@@ -30,7 +37,7 @@ local function write(player: Player, amount: number): boolean
 		return false
 	end
 	data.cash = amount
-	playerStats.cash.Value = math.floor(amount)
+	show(player, playerStats, amount)
 	return true
 end
 
@@ -55,9 +62,9 @@ local function setupPlayer(player: Player)
 	local leaderstats = Instance.new("Folder")
 	leaderstats.Name = "leaderstats"
 
-	local cash = Instance.new("NumberValue")
+	-- A StringValue, so the player list shows "$1.2Qi" instead of every digit.
+	local cash = Instance.new("StringValue")
 	cash.Name = "Cash"
-	cash.Value = math.floor(data.cash)
 	cash.Parent = leaderstats
 
 	local rebirths = Instance.new("IntValue")
@@ -66,6 +73,7 @@ local function setupPlayer(player: Player)
 	rebirths.Parent = leaderstats
 
 	stats[player] = { cash = cash, rebirths = rebirths }
+	show(player, stats[player], data.cash)
 	leaderstats.Parent = player
 	payOfflineEarnings(player)
 end
@@ -133,7 +141,7 @@ function CashService.refreshLeaderstats(player: Player)
 	local playerStats = stats[player]
 	local data = DataService.get(player)
 	if playerStats and data then
-		playerStats.cash.Value = math.floor(data.cash)
+		show(player, playerStats, data.cash)
 		playerStats.rebirths.Value = data.rebirths
 	end
 end

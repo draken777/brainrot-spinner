@@ -14,10 +14,10 @@ local State = {
 	cashChanged = Signal.new() :: Signal.Signal<(number, number)>, -- new, old
 }
 
-local cashValue: NumberValue? = nil
-
+-- The exact cash is the player's "Cash" attribute (leaderstats only holds the short text).
 function State.cash(): number
-	return if cashValue then cashValue.Value else 0
+	local cash = player:GetAttribute("Cash")
+	return if type(cash) == "number" then cash else 0
 end
 
 function State.income(): number
@@ -31,16 +31,15 @@ function State.start()
 		State.changed:Fire()
 	end)
 
-	task.spawn(function()
-		local leaderstats = player:WaitForChild("leaderstats")
-		local cash = leaderstats:WaitForChild("Cash") :: NumberValue
-		cashValue = cash
-		local last = cash.Value
-		State.cashChanged:Fire(last, last)
-		cash.Changed:Connect(function(value: number)
-			State.cashChanged:Fire(value, last)
-			last = value
-		end)
+	local last = State.cash()
+	-- Deferred, so controllers started after State still get the first value.
+	task.defer(function()
+		State.cashChanged:Fire(State.cash(), State.cash())
+	end)
+	player:GetAttributeChangedSignal("Cash"):Connect(function()
+		local value = State.cash()
+		State.cashChanged:Fire(value, last)
+		last = value
 	end)
 end
 
