@@ -8,3 +8,6 @@ sourcemap.json
 
 # Local tool settings
 .claude/settings.local.json
+
+# Python caches (Blender model scripts)
+__pycache__/
