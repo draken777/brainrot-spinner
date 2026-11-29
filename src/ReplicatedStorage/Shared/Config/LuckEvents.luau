@@ -9,11 +9,36 @@ export type LuckEventDef = {
 }
 
 local list: { LuckEventDef } = {
-	{ variant = "gold", displayName = "Gold Rush", multiplier = 2, tint = Color3.fromRGB(255, 225, 140) },
-	{ variant = "emerald", displayName = "Emerald Storm", multiplier = 2, tint = Color3.fromRGB(160, 255, 190) },
-	{ variant = "ruby", displayName = "Ruby Moon", multiplier = 2, tint = Color3.fromRGB(255, 160, 175) },
-	{ variant = "diamond", displayName = "Diamond Frost", multiplier = 2, tint = Color3.fromRGB(190, 240, 255) },
-	{ variant = "galaxy", displayName = "Galaxy Night", multiplier = 1.5, tint = Color3.fromRGB(190, 160, 255) },
+	{
+		variant = "gold",
+		displayName = "Gold Rush",
+		multiplier = 2,
+		tint = Color3.fromRGB(255, 225, 140),
+	},
+	{
+		variant = "emerald",
+		displayName = "Emerald Storm",
+		multiplier = 2,
+		tint = Color3.fromRGB(160, 255, 190),
+	},
+	{
+		variant = "ruby",
+		displayName = "Ruby Moon",
+		multiplier = 2,
+		tint = Color3.fromRGB(255, 160, 175),
+	},
+	{
+		variant = "diamond",
+		displayName = "Diamond Frost",
+		multiplier = 2,
+		tint = Color3.fromRGB(190, 240, 255),
+	},
+	{
+		variant = "galaxy",
+		displayName = "Galaxy Night",
+		multiplier = 1.5,
+		tint = Color3.fromRGB(190, 160, 255),
+	},
 	{ variant = "rainbow", displayName = "Rainbow", multiplier = 1.5, tint = Color3.new(1, 1, 1) }, -- the client cycles colors
 }
 

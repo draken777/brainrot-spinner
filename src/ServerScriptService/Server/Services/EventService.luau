@@ -35,9 +35,16 @@ function EventService.begin(variant: string): boolean
 	table.clear(DiceService.variantBoosts)
 	DiceService.variantBoosts[variant] = def.multiplier
 	ReplicatedStorage:SetAttribute("LuckEvent", variant)
-	ReplicatedStorage:SetAttribute("LuckEventEnds", workspace:GetServerTimeNow() + LuckEvents.DurationSeconds)
+	ReplicatedStorage:SetAttribute(
+		"LuckEventEnds",
+		workspace:GetServerTimeNow() + LuckEvents.DurationSeconds
+	)
 	for _, player in Players:GetPlayers() do
-		Notify.send(player, `{def.displayName} event! {Variants.byId[variant].displayName} chance x{def.multiplier} for 2 minutes!`, "reward")
+		Notify.send(
+			player,
+			`{def.displayName} event! {Variants.byId[variant].displayName} chance x{def.multiplier} for 2 minutes!`,
+			"reward"
+		)
 	end
 	task.delay(LuckEvents.DurationSeconds, stop, id)
 	return true

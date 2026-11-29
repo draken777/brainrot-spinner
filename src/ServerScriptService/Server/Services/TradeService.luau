@@ -109,8 +109,16 @@ local function logTrade(session: Session)
 	end
 	local entry = {
 		time = os.time(),
-		a = { userId = session.a.player.UserId, name = session.a.player.Name, gave = table.clone(session.a.offer) },
-		b = { userId = session.b.player.UserId, name = session.b.player.Name, gave = table.clone(session.b.offer) },
+		a = {
+			userId = session.a.player.UserId,
+			name = session.a.player.Name,
+			gave = table.clone(session.a.offer),
+		},
+		b = {
+			userId = session.b.player.UserId,
+			name = session.b.player.Name,
+			gave = table.clone(session.b.offer),
+		},
 	}
 	local key = `{os.date("!%Y-%m-%d")}/{HttpService:GenerateGUID(false)}`
 	task.spawn(function()
@@ -145,7 +153,10 @@ local function swap(session: Session)
 end
 
 local function begin(a: Player, b: Player)
-	local session = { a = { player = a, offer = {}, ready = false }, b = { player = b, offer = {}, ready = false } }
+	local session = {
+		a = { player = a, offer = {}, ready = false },
+		b = { player = b, offer = {}, ready = false },
+	}
 	sessions[a] = session
 	sessions[b] = session
 	push(session)
@@ -153,7 +164,12 @@ end
 
 -- Someone held the Trade prompt on `target`.
 local function request(from: Player, target: Player)
-	if from == target or not canRequest(from) or not DataService.get(from) or not DataService.get(target) then
+	if
+		from == target
+		or not canRequest(from)
+		or not DataService.get(from)
+		or not DataService.get(target)
+	then
 		return
 	end
 	if sessions[from] or sessions[target] then
@@ -206,7 +222,10 @@ local function action(player: Player, kind: unknown, arg: unknown)
 			return
 		end
 	elseif kind == "add" and typeof(arg) == "string" and data then
-		if #mine.offer >= Settings.TradeMaxUnits or count(data.inventory, arg) <= count(mine.offer, arg) then
+		if
+			#mine.offer >= Settings.TradeMaxUnits
+			or count(data.inventory, arg) <= count(mine.offer, arg)
+		then
 			return
 		end
 		table.insert(mine.offer, arg)

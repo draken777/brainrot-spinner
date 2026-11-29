@@ -39,9 +39,18 @@ local function legOffsets(count: number, size: Vector3): { Vector3 }
 	elseif count == 2 then
 		return { Vector3.new(-x * 0.25, 0, 0), Vector3.new(x * 0.25, 0, 0) }
 	elseif count == 3 then
-		return { Vector3.new(-x * 0.28, 0, -z * 0.15), Vector3.new(x * 0.28, 0, -z * 0.15), Vector3.new(0, 0, z * 0.25) }
+		return {
+			Vector3.new(-x * 0.28, 0, -z * 0.15),
+			Vector3.new(x * 0.28, 0, -z * 0.15),
+			Vector3.new(0, 0, z * 0.25),
+		}
 	elseif count == 4 then
-		return { Vector3.new(-x * 0.3, 0, -z * 0.28), Vector3.new(x * 0.3, 0, -z * 0.28), Vector3.new(-x * 0.3, 0, z * 0.28), Vector3.new(x * 0.3, 0, z * 0.28) }
+		return {
+			Vector3.new(-x * 0.3, 0, -z * 0.28),
+			Vector3.new(x * 0.3, 0, -z * 0.28),
+			Vector3.new(-x * 0.3, 0, z * 0.28),
+			Vector3.new(x * 0.3, 0, z * 0.28),
+		}
 	end
 	local result = {}
 	local radius = math.min(x, z) * 0.35
@@ -60,10 +69,20 @@ local function addLegs(model: Model, look: Brainrots.Look, legLength: number)
 	local size = look.body.size
 	local width = math.max(0.35, math.min(size.X, size.Z) * 0.16)
 	for _, offset in legOffsets(legs.count, size) do
-		part(model, { Name = "Leg", Size = Vector3.new(width, legLength, width), CFrame = CFrame.new(offset + Vector3.new(0, legLength / 2, 0)), Color = legs.color })
+		part(model, {
+			Name = "Leg",
+			Size = Vector3.new(width, legLength, width),
+			CFrame = CFrame.new(offset + Vector3.new(0, legLength / 2, 0)),
+			Color = legs.color,
+		})
 		if legs.shoes then
 			local shoe = CFrame.new(offset + Vector3.new(0, 0.22, -width * 0.4))
-			part(model, { Name = "Shoe", Size = Vector3.new(width * 1.6, 0.45, width * 2.4), CFrame = shoe, Color = legs.shoes })
+			part(model, {
+				Name = "Shoe",
+				Size = Vector3.new(width * 1.6, 0.45, width * 2.4),
+				CFrame = shoe,
+				Color = legs.shoes,
+			})
 		end
 	end
 end
@@ -74,11 +93,26 @@ local function addStripes(model: Model, look: Brainrots.Look, body: CFrame, colo
 		if look.body.shape == "Ball" then
 			-- A disc slicing the ball, sized to poke just past its surface.
 			local d = s.Y * math.sqrt(1 - (2 * t) ^ 2) + 0.1
-			part(model, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.25, d, d), CFrame = body * CFrame.new(0, 0, t * s.Z) * CFrame.Angles(0, math.rad(90), 0), Color = color })
+			part(model, {
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(0.25, d, d),
+				CFrame = body * CFrame.new(0, 0, t * s.Z) * CFrame.Angles(0, math.rad(90), 0),
+				Color = color,
+			})
 		elseif look.body.shape == "Cylinder" then
-			shaped(model, "Cylinder", Vector3.new(s.X + 0.1, 0.3, s.Z + 0.1), body * CFrame.new(0, t * s.Y, 0), color)
+			shaped(
+				model,
+				"Cylinder",
+				Vector3.new(s.X + 0.1, 0.3, s.Z + 0.1),
+				body * CFrame.new(0, t * s.Y, 0),
+				color
+			)
 		else
-			part(model, { Size = Vector3.new(s.X + 0.1, s.Y + 0.1, 0.25), CFrame = body * CFrame.new(0, 0, t * s.Z), Color = color })
+			part(model, {
+				Size = Vector3.new(s.X + 0.1, s.Y + 0.1, 0.25),
+				CFrame = body * CFrame.new(0, 0, t * s.Z),
+				Color = color,
+			})
 		end
 	end
 end
@@ -89,16 +123,38 @@ local function addFace(model: Model, look: Brainrots.Look, f: BrainrotParts.Fram
 	local eye = math.min(fs.X, fs.Y) * 0.26
 	for _, side in { -1, 1 } do
 		local at = face * CFrame.new(side * fs.X * 0.2, fs.Y * 0.12, front)
-		part(model, { Name = "Eye", Shape = Enum.PartType.Ball, Size = Vector3.one * eye, CFrame = at, Color = WHITE })
-		part(model, { Name = "Pupil", Shape = Enum.PartType.Ball, Size = Vector3.one * eye * 0.5, CFrame = at * CFrame.new(0, 0, -eye * 0.35), Color = BLACK })
+		part(model, {
+			Name = "Eye",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * eye,
+			CFrame = at,
+			Color = WHITE,
+		})
+		part(model, {
+			Name = "Pupil",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * eye * 0.5,
+			CFrame = at * CFrame.new(0, 0, -eye * 0.35),
+			Color = BLACK,
+		})
 	end
 
 	local snout = look.snout
 	if snout then
 		local size = Vector3.new(fs.X * 0.45, fs.Y * 0.3, snout.length)
-		part(model, { Name = "Snout", Size = size, CFrame = face * CFrame.new(0, -fs.Y * 0.15, front - snout.length / 2 + 0.1), Color = snout.color })
+		part(model, {
+			Name = "Snout",
+			Size = size,
+			CFrame = face * CFrame.new(0, -fs.Y * 0.15, front - snout.length / 2 + 0.1),
+			Color = snout.color,
+		})
 	else
-		part(model, { Name = "Mouth", Size = Vector3.new(fs.X * 0.3, fs.Y * 0.06, 0.1), CFrame = face * CFrame.new(0, -fs.Y * 0.15, front), Color = Color3.fromRGB(40, 20, 20) })
+		part(model, {
+			Name = "Mouth",
+			Size = Vector3.new(fs.X * 0.3, fs.Y * 0.06, 0.1),
+			CFrame = face * CFrame.new(0, -fs.Y * 0.15, front),
+			Color = Color3.fromRGB(40, 20, 20),
+		})
 	end
 
 	local ears = look.ears
@@ -106,10 +162,21 @@ local function addFace(model: Model, look: Brainrots.Look, f: BrainrotParts.Fram
 		for _, side in { -1, 1 } do
 			if ears.long then
 				local at = face * CFrame.new(side * fs.X * 0.3, fs.Y * 0.6, 0)
-				part(model, { Name = "Ear", Size = Vector3.new(fs.X * 0.18, fs.Y * 0.55, fs.Z * 0.15), CFrame = at, Color = ears.color })
+				part(model, {
+					Name = "Ear",
+					Size = Vector3.new(fs.X * 0.18, fs.Y * 0.55, fs.Z * 0.15),
+					CFrame = at,
+					Color = ears.color,
+				})
 			else
 				local at = face * CFrame.new(side * fs.X * 0.38, fs.Y * 0.4, 0)
-				part(model, { Name = "Ear", Shape = Enum.PartType.Ball, Size = Vector3.one * fs.X * 0.32, CFrame = at, Color = ears.color })
+				part(model, {
+					Name = "Ear",
+					Shape = Enum.PartType.Ball,
+					Size = Vector3.one * fs.X * 0.32,
+					CFrame = at,
+					Color = ears.color,
+				})
 			end
 		end
 	end
@@ -119,18 +186,34 @@ local function addBodyExtras(model: Model, look: Brainrots.Look, body: CFrame)
 	local s = look.body.size
 	if look.tail then
 		local length = s.Z * 0.5
-		local at = body * CFrame.new(0, 0, s.Z / 2 + length / 2 - 0.3) * CFrame.Angles(math.rad(30), 0, 0)
-		part(model, { Name = "Tail", Size = Vector3.new(0.4, 0.4, length), CFrame = at, Color = look.tail })
+		local at = body
+			* CFrame.new(0, 0, s.Z / 2 + length / 2 - 0.3)
+			* CFrame.Angles(math.rad(30), 0, 0)
+		part(
+			model,
+			{ Name = "Tail", Size = Vector3.new(0.4, 0.4, length), CFrame = at, Color = look.tail }
+		)
 	end
 	if look.wings then
 		for _, side in { -1, 1 } do
 			local at = body * CFrame.new(side * (s.X * 0.9 - 0.2), s.Y * 0.1, 0)
-			part(model, { Name = "Wing", Size = Vector3.new(s.X * 0.9, 0.25, s.Z * 0.45), CFrame = at, Color = look.wings })
+			part(model, {
+				Name = "Wing",
+				Size = Vector3.new(s.X * 0.9, 0.25, s.Z * 0.45),
+				CFrame = at,
+				Color = look.wings,
+			})
 		end
 	end
 	if look.fin then
 		local height = s.Y * 0.45
-		part(model, { ClassName = "WedgePart", Name = "Fin", Size = Vector3.new(0.3, height, s.Z * 0.35), CFrame = body * CFrame.new(0, s.Y / 2 + height / 2 - 0.2, 0), Color = look.fin })
+		part(model, {
+			ClassName = "WedgePart",
+			Name = "Fin",
+			Size = Vector3.new(0.3, height, s.Z * 0.35),
+			CFrame = body * CFrame.new(0, s.Y / 2 + height / 2 - 0.2, 0),
+			Color = look.fin,
+		})
 	end
 end
 
@@ -232,8 +315,21 @@ local function buildFusion(def: Brainrots.BrainrotDef, halves: { string }): (Mod
 		half:Destroy()
 	end
 	local radius = total / 2 + 0.5
-	part(model, { Name = "Halo", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, radius * 2, radius * 2), CFrame = CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = HALO_COLOR, Material = Enum.Material.Neon, Transparency = 0.35 })
-	local core = part(model, { Name = "Core", Size = Vector3.new(total, 1, 2), CFrame = CFrame.new(0, 0.5, 0), Transparency = 1 })
+	part(model, {
+		Name = "Halo",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.3, radius * 2, radius * 2),
+		CFrame = CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = HALO_COLOR,
+		Material = Enum.Material.Neon,
+		Transparency = 0.35,
+	})
+	local core = part(model, {
+		Name = "Core",
+		Size = Vector3.new(total, 1, 2),
+		CFrame = CFrame.new(0, 0.5, 0),
+		Transparency = 1,
+	})
 	core.CanQuery = true
 	model.PrimaryPart = core
 	core.PivotOffset = core.CFrame:Inverse()
@@ -266,7 +362,8 @@ function buildPreview(def: Brainrots.BrainrotDef, variant: Variants.VariantDef?)
 	local legLength = if look.legs then look.legs.length else 0
 	local bodySize = look.body.size
 	local bodyCFrame = CFrame.new(0, legLength + bodySize.Y / 2, 0)
-	local body = shaped(model, look.body.shape, bodySize, bodyCFrame, look.body.color, look.body.material)
+	local body =
+		shaped(model, look.body.shape, bodySize, bodyCFrame, look.body.color, look.body.material)
 	body.Name = "Body"
 	body.CanQuery = true
 	model.PrimaryPart = body
@@ -281,13 +378,19 @@ function buildPreview(def: Brainrots.BrainrotDef, variant: Variants.VariantDef?)
 		faceSize = head.size
 		if neck > 0 then
 			local w = head.size.X * 0.45
-			part(model, { Name = "Neck", Size = Vector3.new(w, neck + 0.4, w), CFrame = CFrame.new(0, top + neck / 2, -bodySize.Z * 0.25), Color = head.color })
+			part(model, {
+				Name = "Neck",
+				Size = Vector3.new(w, neck + 0.4, w),
+				CFrame = CFrame.new(0, top + neck / 2, -bodySize.Z * 0.25),
+				Color = head.color,
+			})
 		end
 		shaped(model, head.shape, head.size, face, head.color, head.material).Name = "Head"
 		top = math.max(top, headY + head.size.Y / 2)
 	end
 
-	local frame: BrainrotParts.Frame = { body = bodyCFrame, bodySize = bodySize, face = face, faceSize = faceSize }
+	local frame: BrainrotParts.Frame =
+		{ body = bodyCFrame, bodySize = bodySize, face = face, faceSize = faceSize }
 	addLegs(model, look, legLength)
 	if look.stripes then
 		addStripes(model, look, bodyCFrame, look.stripes)
@@ -308,7 +411,11 @@ function buildPreview(def: Brainrots.BrainrotDef, variant: Variants.VariantDef?)
 end
 
 -- The full brainrot for a base: the character plus its name/income label and rarity effects.
-local function build(def: Brainrots.BrainrotDef, incomeText: string, variant: Variants.VariantDef?): Model
+local function build(
+	def: Brainrots.BrainrotDef,
+	incomeText: string,
+	variant: Variants.VariantDef?
+): Model
 	local rarity = Rarities[def.rarity]
 	local model, top = buildPreview(def, variant)
 	local special = if variant and variant.id ~= Variants.NORMAL then variant else nil
@@ -348,7 +455,9 @@ local function build(def: Brainrots.BrainrotDef, incomeText: string, variant: Va
 	if special then
 		-- Variants sparkle in their own color, so they stand out on the base.
 		local sparkles = Instance.new("ParticleEmitter")
-		sparkles.Color = if special.rainbow then ColorSequence.new(Color3.fromRGB(255, 80, 80), Color3.fromRGB(80, 160, 255)) else ColorSequence.new(special.color)
+		sparkles.Color = if special.rainbow
+			then ColorSequence.new(Color3.fromRGB(255, 80, 80), Color3.fromRGB(80, 160, 255))
+			else ColorSequence.new(special.color)
 		sparkles.LightEmission = 1
 		sparkles.Rate = 4
 		sparkles.Lifetime = NumberRange.new(0.8, 1.4)

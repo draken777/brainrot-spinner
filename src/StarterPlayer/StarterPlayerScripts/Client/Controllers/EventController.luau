@@ -76,8 +76,22 @@ function EventController.start()
 	}, { Components.corner(14) })
 	stroke = Components.stroke(WHITE, 3)
 	stroke.Parent = banner
-	title = label({ Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -16, 0, 30), Text = "", MaxTextSize = 24, TextStrokeTransparency = 0.3, Parent = banner })
-	timer = label({ Position = UDim2.fromOffset(8, 34), Size = UDim2.new(1, -16, 0, 24), Text = "", TextColor3 = Components.Theme.Text, MaxTextSize = 18, Parent = banner })
+	title = label({
+		Position = UDim2.fromOffset(8, 4),
+		Size = UDim2.new(1, -16, 0, 30),
+		Text = "",
+		MaxTextSize = 24,
+		TextStrokeTransparency = 0.3,
+		Parent = banner,
+	})
+	timer = label({
+		Position = UDim2.fromOffset(8, 34),
+		Size = UDim2.new(1, -16, 0, 24),
+		Text = "",
+		TextColor3 = Components.Theme.Text,
+		MaxTextSize = 18,
+		Parent = banner,
+	})
 
 	-- A separate, client-only color layer on top of the map's normal lighting.
 	tint = Instance.new("ColorCorrectionEffect")

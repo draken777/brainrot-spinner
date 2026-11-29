@@ -58,7 +58,12 @@ local list: { PetDef } = {
 		luck = 0.12,
 		color = rgb(255, 210, 80),
 		look = {
-			body = { shape = "Ball", size = v3(1.4, 1.4, 1.4), color = rgb(255, 210, 80), material = Enum.Material.Metal },
+			body = {
+				shape = "Ball",
+				size = v3(1.4, 1.4, 1.4),
+				color = rgb(255, 210, 80),
+				material = Enum.Material.Metal,
+			},
 			ears = { color = rgb(255, 190, 60) },
 			legs = { count = 4, length = 0.4, color = rgb(255, 190, 60) },
 			tail = rgb(255, 190, 60),
@@ -90,7 +95,12 @@ local list: { PetDef } = {
 		luck = 0.25,
 		color = rgb(255, 200, 40),
 		look = {
-			body = { shape = "Ball", size = v3(1.5, 1.5, 2), color = rgb(255, 200, 40), material = Enum.Material.Metal },
+			body = {
+				shape = "Ball",
+				size = v3(1.5, 1.5, 2),
+				color = rgb(255, 200, 40),
+				material = Enum.Material.Metal,
+			},
 			snout = { color = rgb(255, 200, 40), length = 0.5 },
 			wings = rgb(255, 120, 40),
 			legs = { count = 2, length = 0.5, color = rgb(230, 170, 30) },

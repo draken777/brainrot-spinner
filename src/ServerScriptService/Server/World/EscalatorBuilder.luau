@@ -38,7 +38,12 @@ local function arrow(parent: Instance, position: Vector3, direction: number, col
 end
 
 local function endSign(parent: Instance, position: Vector3, text: string, color: Color3)
-	local post = part(parent, { Name = "SignPost", Size = Vector3.new(0.6, 6, 0.6), CFrame = CFrame.new(position + Vector3.new(0, 3, 0)), Color = color })
+	local post = part(parent, {
+		Name = "SignPost",
+		Size = Vector3.new(0.6, 6, 0.6),
+		CFrame = CFrame.new(position + Vector3.new(0, 3, 0)),
+		Color = color,
+	})
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromScale(8, 2)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 4.5, 0)
@@ -81,7 +86,11 @@ local function build(parent: Instance)
 			part(folder, {
 				Name = "Edge",
 				Size = Vector3.new(length, 0.1, 0.5),
-				CFrame = CFrame.new(centerX, 0.65, lane.z + side * (Layout.EscalatorWidth / 2 - 0.25)),
+				CFrame = CFrame.new(
+					centerX,
+					0.65,
+					lane.z + side * (Layout.EscalatorWidth / 2 - 0.25)
+				),
 				Color = color,
 				Material = Enum.Material.Neon,
 				CanCollide = false,
@@ -96,7 +105,12 @@ local function build(parent: Instance)
 
 		-- Each lane's sign stands where you get on it.
 		local startX = if lane.direction < 0 then Layout.EscalatorEndX else Layout.EscalatorStartX
-		endSign(folder, Vector3.new(startX, 0, lane.z + lane.direction * -(Layout.EscalatorWidth / 2 + 1.5)), lane.label, color)
+		endSign(
+			folder,
+			Vector3.new(startX, 0, lane.z + lane.direction * -(Layout.EscalatorWidth / 2 + 1.5)),
+			lane.label,
+			color
+		)
 	end
 
 	folder.Parent = parent

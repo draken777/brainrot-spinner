@@ -73,13 +73,21 @@ local function onUse(player: Player, potionId: unknown)
 	local now = os.time()
 	for _, other in Potions.list do
 		if other.kind == def.kind and other.id ~= def.id and (data.boosts[other.id] or 0) > now then
-			Notify.send(player, `{other.displayName} is still active. Wait for it to end first.`, "error")
+			Notify.send(
+				player,
+				`{other.displayName} is still active. Wait for it to end first.`,
+				"error"
+			)
 			return
 		end
 	end
 	local current = math.max(now, data.boosts[def.id] or 0)
 	if current - now + def.seconds > def.maxSeconds then
-		Notify.send(player, `{def.displayName} is already at the {Format.duration(def.maxSeconds)} limit.`, "error")
+		Notify.send(
+			player,
+			`{def.displayName} is already at the {Format.duration(def.maxSeconds)} limit.`,
+			"error"
+		)
 		return
 	end
 
@@ -90,7 +98,11 @@ local function onUse(player: Player, potionId: unknown)
 	data.boosts[def.id] = current + def.seconds
 	DataService.markChanged(player)
 	BrainrotService.render(player) -- income labels on the base include the boost
-	Notify.send(player, `{def.displayName} active for {Format.duration(data.boosts[def.id] - now)}!`, "purchase")
+	Notify.send(
+		player,
+		`{def.displayName} active for {Format.duration(data.boosts[def.id] - now)}!`,
+		"purchase"
+	)
 end
 
 function PotionService.start()

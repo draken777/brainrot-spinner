@@ -64,7 +64,12 @@ end
 
 -- A button for an option: on/off options flip, choice options step to the next choice.
 -- With no parent it goes in the side menu.
-function SettingsController.addButton(name: string, labelText: string, color: Color3, parent: Instance?): TextButton
+function SettingsController.addButton(
+	name: string,
+	labelText: string,
+	color: Color3,
+	parent: Instance?
+): TextButton
 	local option = PlayerSettings[name]
 	local function onClick()
 		local value = SettingsController.get(name)
@@ -76,7 +81,14 @@ function SettingsController.addButton(name: string, labelText: string, color: Co
 		end
 	end
 	local button = if parent
-		then Components.button({ Text = labelText, Color = color, Size = UDim2.new(1, -8, 0, 44), Icon = Icons[name], IconSide = "left", Parent = parent }, onClick)
+		then Components.button({
+			Text = labelText,
+			Color = color,
+			Size = UDim2.new(1, -8, 0, 44),
+			Icon = Icons[name],
+			IconSide = "left",
+			Parent = parent,
+		}, onClick)
 		else UIController.addButton(labelText, color, onClick)
 
 	watch(name, function()
@@ -98,7 +110,12 @@ function SettingsController.panel(): ScrollingFrame
 end
 
 -- Adds an option button to the Settings menu, with a short explanation under it.
-function SettingsController.addToPanel(name: string, labelText: string, color: Color3, hint: string): TextButton
+function SettingsController.addToPanel(
+	name: string,
+	labelText: string,
+	color: Color3,
+	hint: string
+): TextButton
 	local content = SettingsController.panel()
 	panelOrder += 1
 	local holder = Components.card(content, panelOrder, 76)

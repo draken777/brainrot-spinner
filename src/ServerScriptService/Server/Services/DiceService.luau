@@ -37,7 +37,9 @@ local lastRoll: { [Player]: number } = {}
 
 -- Seconds between rolls: the rolling animation's length, shorter with Auto Skip or Speed Boost.
 local function rollCooldown(player: Player): number
-	local seconds = if GamePasses.owns(player, "autoSkip") then GamePasses.SkipRollSeconds else GamePasses.NormalRollSeconds
+	local seconds = if GamePasses.owns(player, "autoSkip")
+		then GamePasses.SkipRollSeconds
+		else GamePasses.NormalRollSeconds
 	if GamePasses.owns(player, "speed") then
 		seconds *= GamePasses.SpeedRollSeconds / GamePasses.NormalRollSeconds
 	end
@@ -108,11 +110,13 @@ local function roll(player: Player, diceId: string): string?
 	end
 	lastRoll[player] = now
 
-	local luck = Economy.luckMultiplier(data) * (if GamePasses.owns(player, "luck") then GamePasses.LuckMultiplier else 1)
+	local luck = Economy.luckMultiplier(data)
+		* (if GamePasses.owns(player, "luck") then GamePasses.LuckMultiplier else 1)
 	local ids = poolsByRarity[diceId][pickRarity(def, luck)]
 	local id = ids[random:NextInteger(1, #ids)]
 	local variant = Variants.pick(random, luck, DiceService.variantBoosts)
-	local skipsAnimation = GamePasses.owns(player, "autoSkip") and data.settings.skipAnimation == true
+	local skipsAnimation = GamePasses.owns(player, "autoSkip")
+		and data.settings.skipAnimation == true
 	local revealIn = if skipsAnimation then 0 else REVEAL_SECONDS
 	local key, autoSold = BrainrotService.grant(player, id, variant, revealIn)
 	if not key then
@@ -127,10 +131,17 @@ local function roll(player: Player, diceId: string): string?
 
 	-- Rare rolls go in everyone's chat, colored by rarity or mutation (AnnouncementController).
 	local brainrot = Brainrots.byId[id]
-	local rareVariant = Variants.byId[variant].chance > 0 and Variants.byId[variant].chance <= ANNOUNCE_VARIANT_CHANCE
+	local rareVariant = Variants.byId[variant].chance > 0
+		and Variants.byId[variant].chance <= ANNOUNCE_VARIANT_CHANCE
 	if Rarities[brainrot.rarity].order >= ANNOUNCE_FROM_ORDER or rareVariant then
 		task.delay(revealIn, function()
-			announce:FireAllClients(player.DisplayName, BrainrotService.unitName(key), brainrot.rarity, variant, player.UserId)
+			announce:FireAllClients(
+				player.DisplayName,
+				BrainrotService.unitName(key),
+				brainrot.rarity,
+				variant,
+				player.UserId
+			)
 		end)
 	end
 	return nil
@@ -184,7 +195,12 @@ end
 -- every roll used to give endless free dice).
 local function ensureStarterDice(player: Player)
 	local data = DataService.get(player)
-	if not data or next(data.placed) ~= nil or #data.inventory > 0 or data.cash + data.uncollected >= STARTER_DICE.price then
+	if
+		not data
+		or next(data.placed) ~= nil
+		or #data.inventory > 0
+		or data.cash + data.uncollected >= STARTER_DICE.price
+	then
 		return
 	end
 	if os.time() - data.freeDiceAt < Settings.FreeDiceCooldown then
@@ -197,16 +213,29 @@ local function ensureStarterDice(player: Player)
 	end
 	data.freeDiceAt = os.time()
 	DiceService.give(player, STARTER_DICE.id, 1)
-	Notify.send(player, `Here's a free {STARTER_DICE.displayName}! Hold it and click to roll.`, "reward")
+	Notify.send(
+		player,
+		`Here's a free {STARTER_DICE.displayName}! Hold it and click to roll.`,
+		"reward"
+	)
 end
 
 -- New players get one free dice in their first hotbar slot.
 local function giveWelcomeDice(player: Player)
 	local data = DataService.get(player)
-	if data and data.totalEarned == 0 and next(data.ownedEver) == nil and next(data.dice) == nil then
+	if
+		data
+		and data.totalEarned == 0
+		and next(data.ownedEver) == nil
+		and next(data.dice) == nil
+	then
 		data.freeDiceAt = os.time()
 		DiceService.give(player, STARTER_DICE.id, 1)
-		Notify.send(player, `Welcome! Here's a free {STARTER_DICE.displayName}. Hold it and click to roll.`, "reward")
+		Notify.send(
+			player,
+			`Welcome! Here's a free {STARTER_DICE.displayName}. Hold it and click to roll.`,
+			"reward"
+		)
 	end
 end
 
@@ -242,7 +271,11 @@ function DiceService.start()
 			task.wait(AUTO_SPIN_TICK)
 			for _, player in Players:GetPlayers() do
 				local data = DataService.get(player)
-				if data and data.settings.autoSpin == true and DiceService.rollHeld(player) == "full" then
+				if
+					data
+					and data.settings.autoSpin == true
+					and DiceService.rollHeld(player) == "full"
+				then
 					data.settings.autoSpin = false
 					DataService.markChanged(player)
 					Notify.send(player, "Auto Spin stopped: your inventory is full.", "error")

@@ -48,8 +48,12 @@ local function payOfflineEarnings(player: Player)
 	end
 	local away = math.clamp(os.time() - data.lastOnline, 0, Settings.OfflineCapSeconds)
 	local amount = math.floor(Economy.incomePerSecond(data) * away * Settings.OfflineRate)
-	if amount >= 1 and CashService.add(player, amount) then
-		Notify.send(player, `Welcome back! Your brainrots earned {Format.money(amount)} while you were away.`, "reward")
+	if amount >= 1 and CashService.earn(player, amount) then
+		Notify.send(
+			player,
+			`Welcome back! Your brainrots earned {Format.money(amount)} while you were away.`,
+			"reward"
+		)
 	end
 end
 
@@ -92,7 +96,9 @@ local function payIncome()
 					-- Each pedestal gets its brainrot's share of the income.
 					local base = Economy.baseIncome(data)
 					for slot, key in data.placed do
-						local share = if base > 0 then amount * Economy.unitIncome(key) / base else 0
+						local share = if base > 0
+							then amount * Economy.unitIncome(key) / base
+							else 0
 						data.padCash[slot] = (data.padCash[slot] or 0) + share
 					end
 					data.uncollected += amount
@@ -117,7 +123,8 @@ function CashService.add(player: Player, amount: number): boolean
 	return current ~= nil and isValidAmount(amount) and write(player, current + amount)
 end
 
--- Cash made by brainrots. Also counts toward the player's total earned.
+-- Cash the player earned (income, offline earnings, sells, quest prizes). Also counts toward the
+-- Top Earned board. Owner gifts and other transfers use CashService.add instead.
 function CashService.earn(player: Player, amount: number): boolean
 	local data = DataService.get(player)
 	if not data or not CashService.add(player, amount) then

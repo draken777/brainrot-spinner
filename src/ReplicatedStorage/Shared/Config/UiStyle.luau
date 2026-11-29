@@ -44,7 +44,11 @@ return table.freeze({
 	Scale = table.freeze({ Min = 0.65, Max = 1.2 }),
 
 	-- Shop and Base buttons, with the income and rebirth line under them.
-	TopBar = table.freeze({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), ButtonSize = UDim2.fromOffset(150, 46) }),
+	TopBar = table.freeze({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 6),
+		ButtonSize = UDim2.fromOffset(150, 46),
+	}),
 
 	-- Cash and gems.
 	Money = table.freeze({
@@ -121,7 +125,10 @@ return table.freeze({
 
 	-- Messages like "Collected $500!", stacked under the Shop/Base buttons and the income line
 	-- (Position is inside the top HUD block).
-	Toasts = table.freeze({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 86) }),
+	Toasts = table.freeze({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 86),
+	}),
 
 	-- Menu windows (Inventory, Rewards, ...).
 	-- High enough that the hotbar at the bottom never covers a menu's last buttons.

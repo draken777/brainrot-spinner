@@ -103,7 +103,9 @@ local function loadAndLock(player: Player, currentStore: DataStore): (boolean, a
 		end)
 		if not ok or not locked then
 			if ok and takeOver then
-				warn(`[DataService] Took over {player.Name}'s data from a server that didn't let go`)
+				warn(
+					`[DataService] Took over {player.Name}'s data from a server that didn't let go`
+				)
 			end
 			return ok, raw
 		end

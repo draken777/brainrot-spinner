@@ -31,4 +31,21 @@ return {
 			legs = { count = 3, length = 1.4, color = SHARK, shoes = rgb(245, 245, 245) },
 		},
 	},
+	{
+		id = "lumaca_turbina",
+		displayName = "Lumaca Turbina",
+		price = 80000000,
+		incomePerSecond = 2700000,
+		look = {
+			body = {
+				shape = "Cylinder",
+				size = v3(2.4, 2.4, 2.4),
+				color = rgb(200, 205, 215),
+				material = Enum.Material.Metal,
+			},
+			head = { shape = "Ball", size = v3(1.3, 1.6, 1.3), color = rgb(110, 200, 150) },
+			tail = rgb(110, 200, 150),
+			wings = rgb(220, 50, 50),
+		},
+	},
 }

@@ -35,7 +35,9 @@ local function potion(
 		id = id,
 		kind = kind,
 		displayName = `{name} Potion x{multiplier}`,
-		description = if kind == "luck" then `Rarer dice results x{multiplier}` else `Brainrot income x{multiplier}`,
+		description = if kind == "luck"
+			then `Rarer dice results x{multiplier}`
+			else `Brainrot income x{multiplier}`,
 		price = price,
 		multiplier = multiplier,
 		seconds = 5 * 60,
@@ -49,12 +51,60 @@ end
 
 -- "luck" and "cash" keep their old ids (quests give them), now as the x1.25 ones.
 local list: { PotionDef } = {
-	potion("luck", "luck", 1.25, 3000, { 7, 9 }, Color3.fromRGB(120, 220, 130), "rbxassetid://119161972789373"),
-	potion("luck2", "luck", 1.5, 300000, { 4, 6 }, Color3.fromRGB(60, 200, 90), "rbxassetid://118372777064019"),
-	potion("luck3", "luck", 1.75, 30000000, { 1, 3 }, Color3.fromRGB(20, 160, 60), "rbxassetid://115911529291252"),
-	potion("cash", "cash", 1.25, 5000, { 7, 9 }, Color3.fromRGB(255, 220, 120), "rbxassetid://114690022142623"),
-	potion("cash2", "cash", 1.5, 500000, { 4, 6 }, Color3.fromRGB(255, 195, 50), "rbxassetid://76559814009262"),
-	potion("cash3", "cash", 1.75, 50000000, { 1, 3 }, Color3.fromRGB(240, 150, 20), "rbxassetid://116878777606386"),
+	potion(
+		"luck",
+		"luck",
+		1.25,
+		3000,
+		{ 7, 9 },
+		Color3.fromRGB(120, 220, 130),
+		"rbxassetid://119161972789373"
+	),
+	potion(
+		"luck2",
+		"luck",
+		1.5,
+		300000,
+		{ 4, 6 },
+		Color3.fromRGB(60, 200, 90),
+		"rbxassetid://118372777064019"
+	),
+	potion(
+		"luck3",
+		"luck",
+		1.75,
+		30000000,
+		{ 1, 3 },
+		Color3.fromRGB(20, 160, 60),
+		"rbxassetid://115911529291252"
+	),
+	potion(
+		"cash",
+		"cash",
+		1.25,
+		5000,
+		{ 7, 9 },
+		Color3.fromRGB(255, 220, 120),
+		"rbxassetid://114690022142623"
+	),
+	potion(
+		"cash2",
+		"cash",
+		1.5,
+		500000,
+		{ 4, 6 },
+		Color3.fromRGB(255, 195, 50),
+		"rbxassetid://76559814009262"
+	),
+	potion(
+		"cash3",
+		"cash",
+		1.75,
+		50000000,
+		{ 1, 3 },
+		Color3.fromRGB(240, 150, 20),
+		"rbxassetid://116878777606386"
+	),
 }
 
 local byId: { [string]: PotionDef } = {}

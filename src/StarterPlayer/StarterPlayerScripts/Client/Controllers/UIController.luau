@@ -78,7 +78,10 @@ local function buildHud()
 		Name = "Money",
 		AnchorPoint = style.AnchorPoint,
 		Position = style.Position,
-		Size = UDim2.fromOffset(math.max(cashSize.X.Offset, gemsSize.X.Offset + 8), cashSize.Y.Offset + 6 + gemsSize.Y.Offset),
+		Size = UDim2.fromOffset(
+			math.max(cashSize.X.Offset, gemsSize.X.Offset + 8),
+			cashSize.Y.Offset + 6 + gemsSize.Y.Offset
+		),
 		BackgroundTransparency = 1,
 		Parent = hudGui,
 	})
@@ -105,7 +108,14 @@ local function buildHud()
 		BackgroundTransparency = 1,
 		Parent = money,
 	})
-	cashLabel = label({ Size = UDim2.fromScale(1, 1), Text = "$0", TextColor3 = Theme.Cash, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = style.CashTextSize, Parent = pill })
+	cashLabel = label({
+		Size = UDim2.fromScale(1, 1),
+		Text = "$0",
+		TextColor3 = Theme.Cash,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = style.CashTextSize,
+		Parent = pill,
+	})
 	Components.textOutline(cashLabel, 4)
 	UIController.cashLabel = cashLabel
 
@@ -116,8 +126,23 @@ local function buildHud()
 		Parent = money,
 	})
 	local iconSize = math.floor((gemsSize.Y.Offset + 6) * style.GemsIconScale)
-	create("ImageLabel", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -4, 0.5, 0), Size = UDim2.fromOffset(iconSize, iconSize), BackgroundTransparency = 1, Image = Icons.gems or "", ScaleType = Enum.ScaleType.Fit, Parent = gemsRow })
-	local gemsLabel = label({ Position = UDim2.fromOffset(iconSize + 4, 0), Size = UDim2.new(1, -iconSize - 10, 1, 0), Text = "0", TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = style.GemsTextSize, Parent = gemsRow })
+	create("ImageLabel", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, -4, 0.5, 0),
+		Size = UDim2.fromOffset(iconSize, iconSize),
+		BackgroundTransparency = 1,
+		Image = Icons.gems or "",
+		ScaleType = Enum.ScaleType.Fit,
+		Parent = gemsRow,
+	})
+	local gemsLabel = label({
+		Position = UDim2.fromOffset(iconSize + 4, 0),
+		Size = UDim2.new(1, -iconSize - 10, 1, 0),
+		Text = "0",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = style.GemsTextSize,
+		Parent = gemsRow,
+	})
 	Components.textOutline(gemsLabel, 3)
 
 	local info = label({
@@ -134,7 +159,10 @@ local function buildHud()
 		cashLabel.Text = Format.money(State.cash())
 		local rebirths = if State.data then State.data.rebirths else 0
 		local gems = if State.data then State.data.gems else 0
-		info.Text = `+{Format.money(State.income())}/s   ·   Rebirths {rebirths} (x{Rebirth.multiplierFor(rebirths)})`
+		info.Text =
+			`+{Format.money(State.income())}/s   ·   Rebirths {rebirths} (x{Rebirth.multiplierFor(
+				rebirths
+			)})`
 		gemsLabel.Text = Format.formatNumber(gems)
 	end
 	State.cashChanged:Connect(refresh)
@@ -200,7 +228,10 @@ local function buildMenu()
 		BackgroundTransparency = 1,
 		Parent = hud,
 	}, {
-		create("UIListLayout", { Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center }),
+		create(
+			"UIListLayout",
+			{ Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center }
+		),
 	})
 end
 
@@ -233,7 +264,16 @@ end
 -- Adds a button to the bar at the top center of the screen.
 function UIController.addTopButton(name: string, color: Color3, onClick: () -> ()): TextButton
 	menuOrder += 1
-	return Components.button({ Name = name, Text = name, Color = color, Size = UiStyle.TopBar.ButtonSize, LayoutOrder = menuOrder, Icon = Icons[name], IconSide = "left", Parent = topBar }, onClick)
+	return Components.button({
+		Name = name,
+		Text = name,
+		Color = color,
+		Size = UiStyle.TopBar.ButtonSize,
+		LayoutOrder = menuOrder,
+		Icon = Icons[name],
+		IconSide = "left",
+		Parent = topBar,
+	}, onClick)
 end
 
 -- Adds a square button to the menu grid, or to the top right corner for the names in
@@ -267,7 +307,15 @@ function UIController.addButton(name: string, color: Color3, onClick: () -> ()):
 		end
 		return button
 	end
-	return Components.button({ Name = name, Text = name, Color = color, LayoutOrder = menuOrder, MaxTextSize = 18, Icon = Icons[name], Parent = menu }, onClick)
+	return Components.button({
+		Name = name,
+		Text = name,
+		Color = color,
+		LayoutOrder = menuOrder,
+		MaxTextSize = 18,
+		Icon = Icons[name],
+		Parent = menu,
+	}, onClick)
 end
 
 -- The top right corner frame (scales with the screen), for the free gift button.
@@ -287,7 +335,13 @@ end
 
 -- Adds a menu button and an empty panel. Returns the panel's scrolling content frame.
 -- Pass inMenu = false for panels opened some other way, like the market stalls.
-function UIController.addPanel(name: string, title: string, color: Color3, onOpen: (() -> ())?, inMenu: boolean?): ScrollingFrame
+function UIController.addPanel(
+	name: string,
+	title: string,
+	color: Color3,
+	onOpen: (() -> ())?,
+	inMenu: boolean?
+): ScrollingFrame
 	if inMenu ~= false then
 		UIController.addButton(name, color, function()
 			UIController.toggle(name)
@@ -306,11 +360,31 @@ function UIController.addPanel(name: string, title: string, color: Color3, onOpe
 	}, {
 		Components.corner(16),
 		Components.stroke(color, 4),
-		create("UISizeConstraint", { MaxSize = UiStyle.Panel.MaxSize, MinSize = Vector2.new(300, 240) }),
-		create("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 165, 200)) }),
+		create(
+			"UISizeConstraint",
+			{ MaxSize = UiStyle.Panel.MaxSize, MinSize = Vector2.new(300, 240) }
+		),
+		create("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 165, 200)),
+		}),
 	})
-	label({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -70, 0, 38), Text = title, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 30, Parent = frame })
-	Components.button({ Text = "X", Color = Theme.Red, Size = UDim2.fromOffset(40, 40), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Parent = frame }, function()
+	label({
+		Position = UDim2.fromOffset(16, 8),
+		Size = UDim2.new(1, -70, 0, 38),
+		Text = title,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 30,
+		Parent = frame,
+	})
+	Components.button({
+		Text = "X",
+		Color = Theme.Red,
+		Size = UDim2.fromOffset(40, 40),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -8, 0, 8),
+		Parent = frame,
+	}, function()
 		UIController.toggle(name)
 	end)
 
@@ -325,7 +399,11 @@ function UIController.addPanel(name: string, title: string, color: Color3, onOpe
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		Parent = frame,
 	}, {
-		create("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
+		create("UIListLayout", {
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		}),
 	})
 
 	panels[name] = { frame = frame, content = content, onOpen = onOpen }
@@ -347,7 +425,13 @@ function UIController.toast(text: string, kind: string)
 		BackgroundTransparency = 0.1,
 		Parent = toastHolder,
 	}, { Components.corner(12), Components.stroke(TOAST_COLORS[kind] or Theme.Blue, 3) })
-	label({ Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 4), Text = text, MaxTextSize = 20, Parent = toast })
+	label({
+		Size = UDim2.new(1, -16, 1, -8),
+		Position = UDim2.fromOffset(8, 4),
+		Text = text,
+		MaxTextSize = 20,
+		Parent = toast,
+	})
 
 	local children = toastHolder:GetChildren()
 	if #children > 5 then

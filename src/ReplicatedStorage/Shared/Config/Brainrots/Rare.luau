@@ -129,7 +129,12 @@ return {
 		price = 60000,
 		incomePerSecond = 2000,
 		look = {
-			body = { shape = "Block", size = v3(3, 2.4, 2.4), color = rgb(190, 190, 200), material = Enum.Material.Metal },
+			body = {
+				shape = "Block",
+				size = v3(3, 2.4, 2.4),
+				color = rgb(190, 190, 200),
+				material = Enum.Material.Metal,
+			},
 			head = { shape = "Block", size = v3(1.6, 1.6, 1.8), color = rgb(130, 130, 140) },
 			legs = { count = 4, length = 1, color = rgb(130, 130, 140) },
 			props = { horn = true },
@@ -141,7 +146,12 @@ return {
 		price = 81000,
 		incomePerSecond = 2700,
 		look = {
-			body = { shape = "Ball", size = v3(3, 2.4, 3.4), color = rgb(110, 110, 120), material = Enum.Material.DiamondPlate },
+			body = {
+				shape = "Ball",
+				size = v3(3, 2.4, 3.4),
+				color = rgb(110, 110, 120),
+				material = Enum.Material.DiamondPlate,
+			},
 			snout = { color = rgb(240, 150, 160), length = 0.5 },
 			legs = { count = 4, length = 0.6, color = rgb(60, 60, 70) },
 			props = { horn = rgb(160, 160, 170) },

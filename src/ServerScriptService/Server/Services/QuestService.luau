@@ -26,12 +26,16 @@ local joinedAt: { [Player]: number } = {}
 local giftsClaimed: { [Player]: { [number]: boolean } } = {}
 
 -- Hands out a prize and returns a short description of it, like "$1.2K + 3 gems".
-local function givePrize(player: Player, data: DataTemplate.PlayerData, prize: Rewards.Prize): string
+local function givePrize(
+	player: Player,
+	data: DataTemplate.PlayerData,
+	prize: Rewards.Prize
+): string
 	local parts = {}
 	local income = Economy.incomePerSecond(data)
 	local cash = Rewards.cashFor(prize, income)
 	if cash > 0 then
-		CashService.add(player, cash)
+		CashService.earn(player, cash)
 		table.insert(parts, Format.money(cash))
 	end
 	if prize.gems then

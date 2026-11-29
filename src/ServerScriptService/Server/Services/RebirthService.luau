@@ -41,7 +41,11 @@ local function onRebirth(player: Player)
 	CashService.refreshLeaderstats(player)
 	BrainrotService.clearAll(player)
 	DiceService.syncTools(player)
-	Notify.send(player, `Rebirth {data.rebirths}! Income is now x{Rebirth.multiplierFor(data.rebirths)} forever.`, "reward")
+	Notify.send(
+		player,
+		`Rebirth {data.rebirths}! Income is now x{Rebirth.multiplierFor(data.rebirths)} forever.`,
+		"reward"
+	)
 end
 
 function RebirthService.start()

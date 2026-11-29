@@ -64,12 +64,37 @@ local function clearGrid()
 end
 
 -- One picture card in the grid, with a line of text under it. Returns the card's outline.
-local function cell(order: number, build: (Frame) -> (), text: string, textColor: Color3, onClick: () -> ()): UIStroke
-	local holder = create("TextButton", { LayoutOrder = order, Text = "", BackgroundTransparency = 1, Parent = grid })
-	local frame = create("Frame", { Size = UDim2.new(1, 0, 1, -22), BackgroundTransparency = 1, Parent = holder })
+local function cell(
+	order: number,
+	build: (Frame) -> (),
+	text: string,
+	textColor: Color3,
+	onClick: () -> ()
+): UIStroke
+	local holder = create(
+		"TextButton",
+		{ LayoutOrder = order, Text = "", BackgroundTransparency = 1, Parent = grid }
+	)
+	local frame = create(
+		"Frame",
+		{ Size = UDim2.new(1, 0, 1, -22), BackgroundTransparency = 1, Parent = holder }
+	)
 	build(frame)
-	local outline = create("UIStroke", { Color = Theme.Yellow, Thickness = 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = frame })
-	local line = label({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 20), Text = text, TextColor3 = textColor, MaxTextSize = 18, Parent = holder })
+	local outline = create("UIStroke", {
+		Color = Theme.Yellow,
+		Thickness = 0,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Parent = frame,
+	})
+	local line = label({
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 20),
+		Text = text,
+		TextColor3 = textColor,
+		MaxTextSize = 18,
+		Parent = holder,
+	})
 	Components.textOutline(line, 2)
 	holder.Activated:Connect(onClick)
 	return outline
@@ -88,14 +113,22 @@ local function paintActions()
 	local key = selected and inventory()[selected]
 	holdButton.BackgroundColor3 = if key then Theme.Blue else Theme.Disabled
 	sellButton.BackgroundColor3 = if key then Theme.Red else Theme.Disabled
-	Components.setText(sellButton, if key then `Sell {Format.money(Economy.sellPrice(key))}` else "Sell")
+	Components.setText(
+		sellButton,
+		if key then `Sell {Format.money(Economy.sellPrice(key))}` else "Sell"
+	)
 end
 
 local function rebuildBrainrots()
 	local list = inventory()
 	-- Brainrots still spinning in the roll animation stay hidden until they land.
 	local hide = table.clone(RollRevealController.pending)
-	local key = "units:" .. table.concat(list, ",") .. ":" .. tostring(selected) .. ":" .. tostring(next(hide))
+	local key = "units:"
+		.. table.concat(list, ",")
+		.. ":"
+		.. tostring(selected)
+		.. ":"
+		.. tostring(next(hide))
 	if key == lastKey then
 		return
 	end
@@ -110,21 +143,40 @@ local function rebuildBrainrots()
 			def = nil
 		end
 		if def then
-			local outline = cell(-math.floor(Economy.unitIncome(unit)), function(frame)
-				BrainrotCard.create(def, frame, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), false, variant)
-			end, `{Format.money(Economy.unitIncome(unit) * multiplier)}/s`, Theme.Cash, function()
-				selected = if selected == index then nil else index
-				lastKey = ""
-				rebuildBrainrots()
-				paintActions()
-			end)
+			local outline = cell(
+				-math.floor(Economy.unitIncome(unit)),
+				function(frame)
+					BrainrotCard.create(
+						def,
+						frame,
+						UDim2.fromScale(0, 0),
+						UDim2.fromScale(1, 1),
+						false,
+						variant
+					)
+				end,
+				`{Format.money(Economy.unitIncome(unit) * multiplier)}/s`,
+				Theme.Cash,
+				function()
+					selected = if selected == index then nil else index
+					lastKey = ""
+					rebuildBrainrots()
+					paintActions()
+				end
+			)
 			if selected == index then
 				outline.Thickness = 4
 			end
 		end
 	end
 	if #list == 0 then
-		label({ Size = UDim2.new(1, 0, 0, 40), Text = "No brainrots here. Roll some dice!", TextColor3 = Theme.Muted, MaxTextSize = 20, Parent = grid })
+		label({
+			Size = UDim2.new(1, 0, 0, 40),
+			Text = "No brainrots here. Roll some dice!",
+			TextColor3 = Theme.Muted,
+			MaxTextSize = 20,
+			Parent = grid,
+		})
 	end
 end
 
@@ -146,27 +198,55 @@ local function rebuildDice()
 		local count = if data then data.dice[def.id] or 0 else 0
 		if count > 0 then
 			any = true
-			cell(i, function(frame)
-				create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.Card, Parent = frame }, {
-					Components.corner(12),
-					Components.stroke(Rarities[def.rarity].color, 3),
-					create("ImageLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), BackgroundTransparency = 1, Image = def.image, ScaleType = Enum.ScaleType.Fit }),
-				})
-			end, `{def.displayName} x{count}`, Theme.Text, function()
-				-- Put that dice in the player's hand.
-				local backpack = player:FindFirstChildOfClass("Backpack")
-				local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-				for _, tool in if backpack then backpack:GetChildren() else {} do
-					if tool:IsA("Tool") and tool:GetAttribute("DiceId") == def.id and humanoid then
-						humanoid:EquipTool(tool)
-						UIController.toggle("Inventory")
+			cell(
+				i,
+				function(frame)
+					create("Frame", {
+						Size = UDim2.fromScale(1, 1),
+						BackgroundColor3 = Theme.Card,
+						Parent = frame,
+					}, {
+						Components.corner(12),
+						Components.stroke(Rarities[def.rarity].color, 3),
+						create("ImageLabel", {
+							AnchorPoint = Vector2.new(0.5, 0.5),
+							Position = UDim2.fromScale(0.5, 0.5),
+							Size = UDim2.fromScale(0.8, 0.8),
+							BackgroundTransparency = 1,
+							Image = def.image,
+							ScaleType = Enum.ScaleType.Fit,
+						}),
+					})
+				end,
+				`{def.displayName} x{count}`,
+				Theme.Text,
+				function()
+					-- Put that dice in the player's hand.
+					local backpack = player:FindFirstChildOfClass("Backpack")
+					local humanoid = player.Character
+						and player.Character:FindFirstChildOfClass("Humanoid")
+					for _, tool in if backpack then backpack:GetChildren() else {} do
+						if
+							tool:IsA("Tool")
+							and tool:GetAttribute("DiceId") == def.id
+							and humanoid
+						then
+							humanoid:EquipTool(tool)
+							UIController.toggle("Inventory")
+						end
 					end
 				end
-			end)
+			)
 		end
 	end
 	if not any then
-		label({ Size = UDim2.new(1, 0, 0, 40), Text = "No dice. Buy some at the Dice Shop!", TextColor3 = Theme.Muted, MaxTextSize = 20, Parent = grid })
+		label({
+			Size = UDim2.new(1, 0, 0, 40),
+			Text = "No dice. Buy some at the Dice Shop!",
+			TextColor3 = Theme.Muted,
+			MaxTextSize = 20,
+			Parent = grid,
+		})
 	end
 end
 
@@ -214,7 +294,13 @@ local function dress(content: ScrollingFrame)
 		constraint.MaxSize = STYLE.MaxSize
 	end
 	-- Blue header behind the title, with a light check pattern.
-	local header = create("Frame", { Name = "Header", Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = STYLE.HeaderColor, ZIndex = 0, Parent = frame }, {
+	local header = create("Frame", {
+		Name = "Header",
+		Size = UDim2.new(1, 0, 0, 54),
+		BackgroundColor3 = STYLE.HeaderColor,
+		ZIndex = 0,
+		Parent = frame,
+	}, {
 		Components.corner(16),
 		create("UIGradient", {
 			Rotation = 0,
@@ -227,7 +313,15 @@ local function dress(content: ScrollingFrame)
 			}),
 		}),
 	})
-	create("ImageLabel", { Position = UDim2.fromOffset(10, 6), Size = UDim2.fromOffset(42, 42), BackgroundTransparency = 1, Image = Icons.Inventory or "", ScaleType = Enum.ScaleType.Fit, ZIndex = 2, Parent = header })
+	create("ImageLabel", {
+		Position = UDim2.fromOffset(10, 6),
+		Size = UDim2.fromOffset(42, 42),
+		BackgroundTransparency = 1,
+		Image = Icons.Inventory or "",
+		ScaleType = Enum.ScaleType.Fit,
+		ZIndex = 2,
+		Parent = header,
+	})
 	for _, child in frame:GetChildren() do
 		if child:IsA("TextLabel") then
 			child.Position = UDim2.fromOffset(60, 8) -- the title, moved right of the icon
@@ -236,11 +330,22 @@ local function dress(content: ScrollingFrame)
 	end
 
 	-- Tabs down the left side.
-	local tabs = create("Frame", { Position = UDim2.fromOffset(8, 62), Size = UDim2.new(0, 92, 1, -122), BackgroundTransparency = 1, Parent = frame }, {
+	local tabs = create("Frame", {
+		Position = UDim2.fromOffset(8, 62),
+		Size = UDim2.new(0, 92, 1, -122),
+		BackgroundTransparency = 1,
+		Parent = frame,
+	}, {
 		create("UIListLayout", { Padding = UDim.new(0, 8) }),
 	})
 	for _, name in { "Brainrots", "Dice", "Potions" } do
-		tabButtons[name] = Components.button({ Text = name, Color = Theme.Card, Size = UDim2.new(1, 0, 0, 48), MaxTextSize = 18, Parent = tabs }, function()
+		tabButtons[name] = Components.button({
+			Text = name,
+			Color = Theme.Card,
+			Size = UDim2.new(1, 0, 0, 48),
+			MaxTextSize = 18,
+			Parent = tabs,
+		}, function()
 			tab = name
 			selected = nil
 			selectedPotion = nil
@@ -252,11 +357,27 @@ local function dress(content: ScrollingFrame)
 	content.Size = UDim2.new(1, -116, 1, -122)
 
 	-- The bar along the bottom.
-	local bar = create("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -8), Size = UDim2.new(1, -16, 0, 44), BackgroundTransparency = 1, Parent = frame }, {
-		create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Center }),
+	local bar = create("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 8, 1, -8),
+		Size = UDim2.new(1, -16, 0, 44),
+		BackgroundTransparency = 1,
+		Parent = frame,
+	}, {
+		create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 6),
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+		}),
 	})
 	local function barButton(text: string, color: Color3, onClick: () -> ()): TextButton
-		return Components.button({ Text = text, Color = color, Size = UDim2.new(0.17, -6, 1, 0), MaxTextSize = 18, Parent = bar }, onClick)
+		return Components.button({
+			Text = text,
+			Color = color,
+			Size = UDim2.new(0.17, -6, 1, 0),
+			MaxTextSize = 18,
+			Parent = bar,
+		}, onClick)
 	end
 	holdButton = barButton("Hold", Theme.Disabled, function()
 		if tab == "Potions" then

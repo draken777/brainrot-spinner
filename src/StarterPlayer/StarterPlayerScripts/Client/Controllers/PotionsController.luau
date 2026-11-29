@@ -33,14 +33,23 @@ local function refresh()
 	local now = os.time()
 	local window, restockAt = Potions.stockWindow(now)
 	for _, row in rows do
-		local owned = if State.data and State.data.potions then State.data.potions[row.def.id] or 0 else 0
+		local owned = if State.data and State.data.potions
+			then State.data.potions[row.def.id] or 0
+			else 0
 		local stock = inStock(row.def, window)
 		local stockText = if stock > 0
-			then `Stock {stock}/{Potions.stockFor(row.def, window)} · restock in {Format.duration(restockAt - now)}`
+			then `Stock {stock}/{Potions.stockFor(row.def, window)} · restock in {Format.duration(
+				restockAt - now
+			)}`
 			else `Sold out · restock in {Format.duration(restockAt - now)}`
 		row.status.Text = if owned > 0 then `You have {owned} · {stockText}` else stockText
-		row.status.TextColor3 = if stock == 0 then Theme.Red elseif owned > 0 then Theme.Green else Theme.Muted
-		row.button.BackgroundColor3 = if stock > 0 and cash >= row.def.price then Theme.Green else Theme.Disabled
+		row.status.TextColor3 = if stock == 0
+			then Theme.Red
+			elseif owned > 0 then Theme.Green
+			else Theme.Muted
+		row.button.BackgroundColor3 = if stock > 0 and cash >= row.def.price
+			then Theme.Green
+			else Theme.Disabled
 	end
 end
 
@@ -48,10 +57,37 @@ function PotionsController.start()
 	local content = UIController.addPanel("Potions", "Potions", Theme.Green, refresh, false)
 	for i, def in Potions.list do
 		local card = Components.card(content, i, 76)
-		create("ImageLabel", { Position = UDim2.fromOffset(-4, -4), Size = UDim2.fromOffset(64, 64), BackgroundTransparency = 1, Image = def.image, ScaleType = Enum.ScaleType.Fit, Parent = card })
-		label({ Position = UDim2.fromOffset(56, 0), Size = UDim2.new(1, -200, 0, 28), Text = `{def.displayName}  ·  {def.description}`, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 22, Parent = card })
-		local status = label({ Position = UDim2.fromOffset(56, 32), Size = UDim2.new(1, -200, 0, 22), Text = "", TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 17, Parent = card })
-		local button = Components.button({ Text = Format.money(def.price), Size = UDim2.fromOffset(130, 48), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Parent = card }, function()
+		create("ImageLabel", {
+			Position = UDim2.fromOffset(-4, -4),
+			Size = UDim2.fromOffset(64, 64),
+			BackgroundTransparency = 1,
+			Image = def.image,
+			ScaleType = Enum.ScaleType.Fit,
+			Parent = card,
+		})
+		label({
+			Position = UDim2.fromOffset(56, 0),
+			Size = UDim2.new(1, -200, 0, 28),
+			Text = `{def.displayName}  ·  {def.description}`,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 22,
+			Parent = card,
+		})
+		local status = label({
+			Position = UDim2.fromOffset(56, 32),
+			Size = UDim2.new(1, -200, 0, 22),
+			Text = "",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			MaxTextSize = 17,
+			Parent = card,
+		})
+		local button = Components.button({
+			Text = Format.money(def.price),
+			Size = UDim2.fromOffset(130, 48),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.fromScale(1, 0.5),
+			Parent = card,
+		}, function()
 			buyPotion:FireServer(def.id)
 		end)
 		table.insert(rows, { def = def, status = status, button = button })

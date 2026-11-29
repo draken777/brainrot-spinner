@@ -26,7 +26,12 @@ local market: MarketBuilder.Market
 local function onBuyDice(player: Player, diceId: unknown, amount: unknown)
 	-- amount must be one of the Dice Shop's choices (missing = 1, for old clients).
 	local count = if amount == nil then 1 else amount
-	if typeof(diceId) ~= "string" or typeof(count) ~= "number" or not table.find(Settings.DiceBuyAmounts, count) or not canBuy(player) then
+	if
+		typeof(diceId) ~= "string"
+		or typeof(count) ~= "number"
+		or not table.find(Settings.DiceBuyAmounts, count)
+		or not canBuy(player)
+	then
 		return
 	end
 	local def = Dice.byId[diceId]
@@ -66,7 +71,10 @@ end
 function ShopService.start()
 	market = MarketBuilder.build(workspace)
 	-- For the client's new-player guide, which points the way here.
-	ReplicatedStorage:SetAttribute("DiceShopPosition", market.arrival.Position - Vector3.new(0, 4, 0))
+	ReplicatedStorage:SetAttribute(
+		"DiceShopPosition",
+		market.arrival.Position - Vector3.new(0, 4, 0)
+	)
 	EscalatorBuilder.build(workspace)
 	local spawnLocation = workspace:FindFirstChildOfClass("SpawnLocation")
 	if spawnLocation then

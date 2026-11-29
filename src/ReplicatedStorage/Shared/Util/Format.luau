@@ -1,8 +1,28 @@
 --!strict
 -- Each step is 1000x the last. AdminService's /cash parser reads these same suffixes.
 local SUFFIXES = {
-	"", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", -- up to 1e30
-	"Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg", -- up to 1e63
+	"",
+	"K",
+	"M",
+	"B",
+	"T",
+	"Qa",
+	"Qi",
+	"Sx",
+	"Sp",
+	"Oc",
+	"No", -- up to 1e30
+	"Dc",
+	"Ud",
+	"Dd",
+	"Td",
+	"Qad",
+	"Qid",
+	"Sxd",
+	"Spd",
+	"Ocd",
+	"Nod",
+	"Vg", -- up to 1e63
 }
 
 local function formatNumber(n: number): string

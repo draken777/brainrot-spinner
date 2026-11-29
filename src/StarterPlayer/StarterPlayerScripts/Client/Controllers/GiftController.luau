@@ -46,7 +46,13 @@ function GiftController.start()
 		BackgroundTransparency = 1,
 		Parent = UIController.corner(),
 	})
-	local button = Components.button({ Text = "", Color = Theme.Disabled, Size = UDim2.fromScale(1, 1), MaxTextSize = 18, Parent = holder }, function()
+	local button = Components.button({
+		Text = "",
+		Color = Theme.Disabled,
+		Size = UDim2.fromScale(1, 1),
+		MaxTextSize = 18,
+		Parent = holder,
+	}, function()
 		local index = nextGift()
 		if index and secondsPlayed() >= Rewards.Gifts[index].minutes * 60 then
 			claimGift:FireServer(index)

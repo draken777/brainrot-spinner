@@ -164,7 +164,9 @@ local function validSetting(option: PlayerSettings.Option, value: any): boolean
 	if type(option.default) == "boolean" then
 		return type(value) == "boolean"
 	end
-	return type(value) == "string" and option.choices ~= nil and table.find(option.choices, value) ~= nil
+	return type(value) == "string"
+		and option.choices ~= nil
+		and table.find(option.choices, value) ~= nil
 end
 
 -- Turns whatever the DataStore returned into valid PlayerData, filling in defaults.
@@ -198,7 +200,9 @@ local function migrate(raw: any): PlayerData
 	data.gems = math.floor(numberOr(raw.gems, 0))
 	data.rebirths = math.floor(numberOr(raw.rebirths, 0))
 	data.playtime = numberOr(raw.playtime, 0)
-	data.totalEarned = numberOr(raw.totalEarned, 0)
+	-- Older saves missed offline earnings, sells and quest cash; nobody can hold more cash than
+	-- they ever earned, so the Top Earned board starts at least at the current cash.
+	data.totalEarned = math.max(numberOr(raw.totalEarned, 0), data.cash)
 	data.lastOnline = numberOr(raw.lastOnline, 0)
 	data.freeDiceAt = numberOr(raw.freeDiceAt, 0)
 

@@ -35,7 +35,9 @@ end
 -- Confetti pieces that fall and spin from the top of the screen. `count` stays small for phones.
 function Effects.confetti(parent: Instance, count: number, accent: Color3?)
 	for _ = 1, count do
-		local color = if accent and math.random() < 0.4 then accent else CONFETTI_COLORS[math.random(1, #CONFETTI_COLORS)]
+		local color = if accent and math.random() < 0.4
+			then accent
+			else CONFETTI_COLORS[math.random(1, #CONFETTI_COLORS)]
 		local x = math.random()
 		local piece = create("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -47,10 +49,14 @@ function Effects.confetti(parent: Instance, count: number, accent: Color3?)
 			Parent = parent,
 		})
 		local seconds = 1.6 + math.random() * 1.2
-		local tween = TweenService:Create(piece, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			Position = UDim2.fromScale(x + (math.random() - 0.5) * 0.3, 1.05),
-			Rotation = piece.Rotation + math.random(-540, 540),
-		})
+		local tween = TweenService:Create(
+			piece,
+			TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{
+				Position = UDim2.fromScale(x + (math.random() - 0.5) * 0.3, 1.05),
+				Rotation = piece.Rotation + math.random(-540, 540),
+			}
+		)
 		tween.Completed:Once(function()
 			piece:Destroy()
 		end)
@@ -64,7 +70,11 @@ end
 function Effects.popIn(target: GuiObject)
 	local scale = target:FindFirstChildOfClass("UIScale") or create("UIScale", { Parent = target })
 	scale.Scale = 0.85
-	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(
+		scale,
+		TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		{ Scale = 1 }
+	):Play()
 end
 
 return Effects

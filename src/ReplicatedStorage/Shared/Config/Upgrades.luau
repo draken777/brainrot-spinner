@@ -13,9 +13,33 @@ export type UpgradeDef = {
 }
 
 local list: { UpgradeDef } = {
-	{ id = "income", displayName = "Income Boost", description = "+5% income", baseCost = 3, growth = 1.2, maxLevel = 20, perLevel = 0.05 },
-	{ id = "luck", displayName = "Luck", description = "Rarer roll results +5%", baseCost = 4, growth = 1.3, maxLevel = 10, perLevel = 0.05 },
-	{ id = "walkspeed", displayName = "Speedy Shoes", description = "+2 walk speed", baseCost = 2, growth = 1.25, maxLevel = 10, perLevel = 2 },
+	{
+		id = "income",
+		displayName = "Income Boost",
+		description = "+5% income",
+		baseCost = 3,
+		growth = 1.2,
+		maxLevel = 20,
+		perLevel = 0.05,
+	},
+	{
+		id = "luck",
+		displayName = "Luck",
+		description = "Rarer roll results +5%",
+		baseCost = 4,
+		growth = 1.3,
+		maxLevel = 10,
+		perLevel = 0.05,
+	},
+	{
+		id = "walkspeed",
+		displayName = "Speedy Shoes",
+		description = "+2 walk speed",
+		baseCost = 2,
+		growth = 1.25,
+		maxLevel = 10,
+		perLevel = 2,
+	},
 }
 
 local byId: { [string]: UpgradeDef } = {}

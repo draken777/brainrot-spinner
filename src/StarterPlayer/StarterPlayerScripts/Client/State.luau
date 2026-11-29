@@ -28,21 +28,22 @@ end
 function State.start()
 	-- The server sends the whole table first, then only the fields that changed. Each update
 	-- builds a new table, so code holding the old one still sees the old values.
-	Net.event("PlayerState").OnClientEvent:Connect(function(payload: any, full: boolean?, removed: { string }?)
-		if full or State.data == nil then
-			State.data = payload
-		else
-			local merged = table.clone(State.data)
-			for field, value in payload do
-				merged[field] = value
+	Net.event("PlayerState").OnClientEvent
+		:Connect(function(payload: any, full: boolean?, removed: { string }?)
+			if full or State.data == nil then
+				State.data = payload
+			else
+				local merged = table.clone(State.data)
+				for field, value in payload do
+					merged[field] = value
+				end
+				for _, field in removed or {} do
+					merged[field] = nil
+				end
+				State.data = merged
 			end
-			for _, field in removed or {} do
-				merged[field] = nil
-			end
-			State.data = merged
-		end
-		State.changed:Fire()
-	end)
+			State.changed:Fire()
+		end)
 
 	local last = State.cash()
 	-- Deferred, so controllers started after State still get the first value.

@@ -18,9 +18,20 @@ local CARD_BOTTOM = Color3.fromRGB(60, 30, 120)
 local LOCKED = Color3.fromRGB(30, 24, 50)
 
 -- Builds a card in `parent`. Pass locked = true for an unknown brainrot (shown as "???").
-local function build(def: Brainrots.BrainrotDef, parent: Instance, position: UDim2, size: UDim2, locked: boolean?, variant: Variants.VariantDef?): Frame
+local function build(
+	def: Brainrots.BrainrotDef,
+	parent: Instance,
+	position: UDim2,
+	size: UDim2,
+	locked: boolean?,
+	variant: Variants.VariantDef?
+): Frame
 	local rarity = Rarities[def.rarity]
-	local special = if variant and variant.id ~= Variants.NORMAL and not locked then variant else nil
+	local special = if variant
+			and variant.id ~= Variants.NORMAL
+			and not locked
+		then variant
+		else nil
 	local card = create("Frame", {
 		Position = position,
 		Size = size,
@@ -32,18 +43,37 @@ local function build(def: Brainrots.BrainrotDef, parent: Instance, position: UDi
 		Components.stroke(if locked then Color3.fromRGB(90, 85, 110) else rarity.color, 3),
 		create("UIGradient", {
 			Rotation = 90,
-			Color = if locked then ColorSequence.new(LOCKED) else ColorSequence.new(CARD_TOP, CARD_BOTTOM),
+			Color = if locked
+				then ColorSequence.new(LOCKED)
+				else ColorSequence.new(CARD_TOP, CARD_BOTTOM),
 		}),
 	})
 
 	-- Picture area: the top two thirds.
 	local picture = UDim2.new(1, -12, 0.68, -10)
 	if locked then
-		label({ Position = UDim2.fromOffset(6, 8), Size = picture, Text = "?", TextColor3 = Color3.fromRGB(120, 110, 150), MaxTextSize = 60, Parent = card })
+		label({
+			Position = UDim2.fromOffset(6, 8),
+			Size = picture,
+			Text = "?",
+			TextColor3 = Color3.fromRGB(120, 110, 150),
+			MaxTextSize = 60,
+			Parent = card,
+		})
 	elseif def.image then
 		-- A flat picture can't be recolored part by part, so variants just tint it.
-		local tint = if special and not special.rainbow then Color3.new(1, 1, 1):Lerp(special.color, 0.5) else Color3.new(1, 1, 1)
-		create("ImageLabel", { Position = UDim2.fromOffset(6, 8), Size = picture, BackgroundTransparency = 1, Image = def.image, ImageColor3 = tint, ScaleType = Enum.ScaleType.Fit, Parent = card })
+		local tint = if special and not special.rainbow
+			then Color3.new(1, 1, 1):Lerp(special.color, 0.5)
+			else Color3.new(1, 1, 1)
+		create("ImageLabel", {
+			Position = UDim2.fromOffset(6, 8),
+			Size = picture,
+			BackgroundTransparency = 1,
+			Image = def.image,
+			ImageColor3 = tint,
+			ScaleType = Enum.ScaleType.Fit,
+			Parent = card,
+		})
 	else
 		BrainrotViewport.create(def, card, UDim2.fromOffset(6, 8), picture, special)
 	end
@@ -56,7 +86,14 @@ local function build(def: Brainrots.BrainrotDef, parent: Instance, position: UDi
 		BackgroundColor3 = rarity.color,
 		Parent = card,
 	}, { Components.corner(6) })
-	label({ Size = UDim2.fromScale(1, 1), Text = string.upper(def.rarity), TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.4, MaxTextSize = 16, Parent = tag })
+	label({
+		Size = UDim2.fromScale(1, 1),
+		Text = string.upper(def.rarity),
+		TextColor3 = Color3.new(1, 1, 1),
+		TextStrokeTransparency = 0.4,
+		MaxTextSize = 16,
+		Parent = tag,
+	})
 
 	-- Variant tag, top left, in the variant's color.
 	if special then
@@ -76,14 +113,24 @@ local function build(def: Brainrots.BrainrotDef, parent: Instance, position: UDi
 				Parent = variantTag,
 			})
 		end
-		label({ Size = UDim2.fromScale(1, 1), Text = string.upper(special.displayName), TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.3, MaxTextSize = 16, Parent = variantTag })
+		label({
+			Size = UDim2.fromScale(1, 1),
+			Text = string.upper(special.displayName),
+			TextColor3 = Color3.new(1, 1, 1),
+			TextStrokeTransparency = 0.3,
+			MaxTextSize = 16,
+			Parent = variantTag,
+		})
 	end
 
 	-- Name, bold, along the bottom.
 	label({
 		Position = UDim2.new(0, 6, 0.68, 0),
 		Size = UDim2.new(1, -12, 0.3, -4),
-		Text = if locked then "???" elseif special then `{special.displayName} {def.displayName}` else def.displayName,
+		Text = if locked
+			then "???"
+			elseif special then `{special.displayName} {def.displayName}`
+			else def.displayName,
 		TextWrapped = true,
 		TextStrokeTransparency = 0,
 		MaxTextSize = 30,

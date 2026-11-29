@@ -50,7 +50,12 @@ function UpgradeController.start()
 	})
 	for i, def in Upgrades.list do
 		local card = Components.card(content, i, 64)
-		label({ Size = UDim2.new(0.62, 0, 0.55, 0), Text = def.displayName, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
+		label({
+			Size = UDim2.new(0.62, 0, 0.55, 0),
+			Text = def.displayName,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = card,
+		})
 		local levelLabel = label({
 			Position = UDim2.fromScale(0, 0.55),
 			Size = UDim2.new(0.62, 0, 0.45, 0),

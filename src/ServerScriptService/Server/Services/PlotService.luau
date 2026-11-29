@@ -134,7 +134,8 @@ function PlotService.refreshSlotsFor(plot: Plot, unlocked: number, showLocks: bo
 				gui.Parent = slot
 				lock = gui
 			end
-			((lock :: BillboardGui):FindFirstChildOfClass("TextLabel") :: TextLabel).Text = `Rebirth {Economy.rebirthForSlot(i)}`
+			((lock :: BillboardGui):FindFirstChildOfClass("TextLabel") :: TextLabel).Text =
+				`Rebirth {Economy.rebirthForSlot(i)}`
 		elseif lock then
 			lock:Destroy()
 		end
@@ -161,7 +162,11 @@ function PlotService.start()
 	for i = 1, Settings.PlotCount do
 		local column = (i - 1) % Layout.PlotsPerRow
 		local side = if i <= Layout.PlotsPerRow then 1 else -1
-		local position = Vector3.new((column - (Layout.PlotsPerRow - 1) / 2) * Layout.PlotSpacingX, 0, side * Layout.PlotRowZ)
+		local position = Vector3.new(
+			(column - (Layout.PlotsPerRow - 1) / 2) * Layout.PlotSpacingX,
+			0,
+			side * Layout.PlotRowZ
+		)
 		-- Rotate the far row so every plot's front faces the corridor in the middle.
 		local origin = CFrame.new(position) * CFrame.Angles(0, if side == 1 then 0 else math.pi, 0)
 		local plot = PlotBuilder.build(i, origin, TRIM_COLORS[(i - 1) % #TRIM_COLORS + 1], folder)

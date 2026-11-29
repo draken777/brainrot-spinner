@@ -30,7 +30,8 @@ type Bob = { base: CFrame, phase: number, style: number, parts: { [BasePart]: CF
 local IDLE_STYLES: { (t: number) -> CFrame } = {
 	-- Bounce: quick hops with a little sway.
 	function(t)
-		return CFrame.new(0, math.abs(math.sin(t * 3)) * 0.6, 0) * CFrame.Angles(0, math.sin(t * 1.5) * 0.25, 0)
+		return CFrame.new(0, math.abs(math.sin(t * 3)) * 0.6, 0)
+			* CFrame.Angles(0, math.sin(t * 1.5) * 0.25, 0)
 	end,
 	-- Spin: a slow full turn while floating up and down.
 	function(t)
@@ -38,7 +39,8 @@ local IDLE_STYLES: { (t: number) -> CFrame } = {
 	end,
 	-- Wiggle: rocks side to side like it's dancing.
 	function(t)
-		return CFrame.new(0, math.abs(math.sin(t * 4)) * 0.2, 0) * CFrame.Angles(0, 0, math.sin(t * 4) * 0.18)
+		return CFrame.new(0, math.abs(math.sin(t * 4)) * 0.2, 0)
+			* CFrame.Angles(0, 0, math.sin(t * 4) * 0.18)
 	end,
 	-- Big hop: a high jump with a spin every couple of seconds, then a rest.
 	function(t)
@@ -47,7 +49,8 @@ local IDLE_STYLES: { (t: number) -> CFrame } = {
 			return CFrame.identity
 		end
 		local progress = cycle / 0.35
-		return CFrame.new(0, math.sin(progress * math.pi) * 1.6, 0) * CFrame.Angles(0, progress * math.pi * 2, 0)
+		return CFrame.new(0, math.sin(progress * math.pi) * 1.6, 0)
+			* CFrame.Angles(0, progress * math.pi * 2, 0)
 	end,
 }
 local bobbing: { [Model]: Bob } = {}
@@ -67,11 +70,15 @@ local function showCashPopup(amount: number)
 		MaxTextSize = 22,
 		Parent = cashLabel,
 	})
-	local tween = TweenService:Create(popup, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Position = popup.Position - UDim2.fromOffset(0, 50), -- the cash sits at the bottom, so float up
-		TextTransparency = 1,
-		TextStrokeTransparency = 1,
-	})
+	local tween = TweenService:Create(
+		popup,
+		TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{
+			Position = popup.Position - UDim2.fromOffset(0, 50), -- the cash sits at the bottom, so float up
+			TextTransparency = 1,
+			TextStrokeTransparency = 1,
+		}
+	)
 	tween.Completed:Once(function()
 		popup:Destroy()
 	end)
@@ -79,7 +86,10 @@ local function showCashPopup(amount: number)
 end
 
 local function hidePromptIfNotMine(instance: Instance)
-	if instance:IsA("ProximityPrompt") and instance:GetAttribute("OwnerUserId") ~= player.UserId then
+	if
+		instance:IsA("ProximityPrompt")
+		and instance:GetAttribute("OwnerUserId") ~= player.UserId
+	then
 		instance.Enabled = false
 	end
 end
@@ -103,7 +113,9 @@ local function onBrainrotAdded(instance: Instance)
 			-- Prefer the server's RestOffset: a part this client already moved (or one streaming
 			-- re-sent mid-bob) would give a wrong offset and drift off, like loose eyes.
 			local offset = descendant:GetAttribute("RestOffset")
-			bob.parts[descendant] = if typeof(offset) == "CFrame" then offset else bob.base:ToObjectSpace(descendant.CFrame)
+			bob.parts[descendant] = if typeof(offset) == "CFrame"
+				then offset
+				else bob.base:ToObjectSpace(descendant.CFrame)
 		end
 	end
 	for _, descendant in instance:GetDescendants() do
@@ -120,7 +132,7 @@ end
 local function animate()
 	local camera = workspace.CurrentCamera
 	local now = os.clock()
-	for model, info in bobbing do
+	for _, info in bobbing do
 		if (info.base.Position - camera.CFrame.Position).Magnitude < BOB_DISTANCE then
 			local pose = info.base * IDLE_STYLES[info.style](now + info.phase)
 			for part, offset in info.parts do

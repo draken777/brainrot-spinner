@@ -85,7 +85,9 @@ local function kick(owner: Player, args: { string })
 		Notify.send(owner, "You can't kick yourself.", "error")
 		return
 	end
-	local reason = if #args > 2 then table.concat(args, " ", 3) else "You were kicked by the game owner."
+	local reason = if #args > 2
+		then table.concat(args, " ", 3)
+		else "You were kicked by the game owner."
 	player:Kick(reason)
 	Notify.send(owner, `Kicked {player.DisplayName} (@{player.Name}).`, "success")
 end
@@ -124,7 +126,11 @@ local function giftPass(alias: string, passId: string): (Player, { string }) -> 
 	return function(owner: Player, args: { string })
 		local player = findOne(owner, args[2], `Usage: {alias} <name>`)
 		if player and GamePassService.gift(player, passId) then
-			Notify.send(owner, `Gave {player.DisplayName} (@{player.Name}) {GamePasses.byId[passId].displayName}.`, "success")
+			Notify.send(
+				owner,
+				`Gave {player.DisplayName} (@{player.Name}) {GamePasses.byId[passId].displayName}.`,
+				"success"
+			)
 		end
 	end
 end

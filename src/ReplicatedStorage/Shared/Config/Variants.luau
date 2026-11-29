@@ -19,13 +19,67 @@ export type VariantDef = {
 local NORMAL = "normal"
 
 local list: { VariantDef } = {
-	{ id = NORMAL, displayName = "Normal", chance = 0, multiplier = 1, gems = 1, color = Color3.new(1, 1, 1) },
-	{ id = "gold", displayName = "Gold", chance = 4, multiplier = 2.5, gems = 2, color = Color3.fromRGB(255, 205, 40) },
-	{ id = "emerald", displayName = "Emerald", chance = 2, multiplier = 6, gems = 3, color = Color3.fromRGB(40, 210, 110), material = Enum.Material.Glass },
-	{ id = "ruby", displayName = "Ruby", chance = 1.2, multiplier = 15, gems = 4, color = Color3.fromRGB(230, 30, 70), material = Enum.Material.Glass },
-	{ id = "diamond", displayName = "Diamond", chance = 0.7, multiplier = 40, gems = 5, color = Color3.fromRGB(170, 240, 255), material = Enum.Material.Glass },
-	{ id = "galaxy", displayName = "Galaxy", chance = 0.3, multiplier = 100, gems = 7, color = Color3.fromRGB(110, 60, 220), material = Enum.Material.Neon },
-	{ id = "rainbow", displayName = "Rainbow", chance = 0.12, multiplier = 250, gems = 10, color = Color3.fromRGB(255, 120, 200), rainbow = true },
+	{
+		id = NORMAL,
+		displayName = "Normal",
+		chance = 0,
+		multiplier = 1,
+		gems = 1,
+		color = Color3.new(1, 1, 1),
+	},
+	{
+		id = "gold",
+		displayName = "Gold",
+		chance = 4,
+		multiplier = 2.5,
+		gems = 2,
+		color = Color3.fromRGB(255, 205, 40),
+	},
+	{
+		id = "emerald",
+		displayName = "Emerald",
+		chance = 2,
+		multiplier = 6,
+		gems = 3,
+		color = Color3.fromRGB(40, 210, 110),
+		material = Enum.Material.Glass,
+	},
+	{
+		id = "ruby",
+		displayName = "Ruby",
+		chance = 1.2,
+		multiplier = 15,
+		gems = 4,
+		color = Color3.fromRGB(230, 30, 70),
+		material = Enum.Material.Glass,
+	},
+	{
+		id = "diamond",
+		displayName = "Diamond",
+		chance = 0.7,
+		multiplier = 40,
+		gems = 5,
+		color = Color3.fromRGB(170, 240, 255),
+		material = Enum.Material.Glass,
+	},
+	{
+		id = "galaxy",
+		displayName = "Galaxy",
+		chance = 0.3,
+		multiplier = 100,
+		gems = 7,
+		color = Color3.fromRGB(110, 60, 220),
+		material = Enum.Material.Neon,
+	},
+	{
+		id = "rainbow",
+		displayName = "Rainbow",
+		chance = 0.12,
+		multiplier = 250,
+		gems = 10,
+		color = Color3.fromRGB(255, 120, 200),
+		rainbow = true,
+	},
 }
 
 -- Luck helps mutations less than it helps rarities (square root), and all mutations together
@@ -69,7 +123,9 @@ function Variants.chances(luck: number, boosts: { [string]: number }?): { [strin
 	local total = 0
 	for i = 2, #list do
 		local def = list[i]
-		chances[def.id] = def.chance * math.sqrt(math.max(luck, 1)) * (if boosts then boosts[def.id] or 1 else 1)
+		chances[def.id] = def.chance
+			* math.sqrt(math.max(luck, 1))
+			* (if boosts then boosts[def.id] or 1 else 1)
 		total += chances[def.id]
 	end
 	local scale = if total > MAX_MUTATED_PERCENT then MAX_MUTATED_PERCENT / total else 1

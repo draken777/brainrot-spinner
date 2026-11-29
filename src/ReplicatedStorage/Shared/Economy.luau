@@ -47,7 +47,10 @@ end
 
 -- Pedestals the player can use: a few to start, more with every rebirth.
 function Economy.slotCount(stats: Stats): number
-	return math.min(Settings.MaxSlots, Settings.StartSlots + Settings.SlotsPerRebirth * stats.rebirths)
+	return math.min(
+		Settings.MaxSlots,
+		Settings.StartSlots + Settings.SlotsPerRebirth * stats.rebirths
+	)
 end
 
 -- The rebirth that opens pedestal number `slot` (0 if it's open from the start).
@@ -57,7 +60,8 @@ end
 
 -- +10% per friend in the server, up to a cap. Returned as e.g. 0.3 for +30%.
 function Economy.friendBonus(stats: Stats): number
-	return math.min(stats.friends or 0, Settings.FriendBoostMaxFriends) * Settings.FriendBoostPerFriend
+	return math.min(stats.friends or 0, Settings.FriendBoostMaxFriends)
+		* Settings.FriendBoostPerFriend
 end
 
 function Economy.incomeMultiplier(stats: Stats): number
@@ -124,7 +128,10 @@ end
 
 -- Multiplies the chance of every rarity above a roll's most common one.
 function Economy.luckMultiplier(stats: Stats): number
-	return Rebirth.luckFor(stats.rebirths) * (1 + effect(stats, "luck")) * potion(stats, "luck") * (1 + petBonus(stats, "luck"))
+	return Rebirth.luckFor(stats.rebirths)
+		* (1 + effect(stats, "luck"))
+		* potion(stats, "luck")
+		* (1 + petBonus(stats, "luck"))
 end
 
 function Economy.walkSpeed(stats: Stats): number

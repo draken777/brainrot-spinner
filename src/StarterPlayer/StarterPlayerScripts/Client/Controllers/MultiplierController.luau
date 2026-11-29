@@ -50,7 +50,10 @@ function MultiplierController.start()
 		Components.corner(12),
 		Components.stroke(Theme.Outline, 3),
 		Components.padding(4),
-		create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 1) }),
+		create(
+			"UIListLayout",
+			{ SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 1) }
+		),
 		create("UIScale", { Scale = STYLE.Scale }),
 	})
 
@@ -58,7 +61,12 @@ function MultiplierController.start()
 	local function line(index: number, text: string, color: Color3, size: number)
 		local item = lines[index]
 		if not item then
-			item = label({ LayoutOrder = index, Size = UDim2.new(1, 0, 0, LINE), TextXAlignment = Enum.TextXAlignment.Left, Parent = box })
+			item = label({
+				LayoutOrder = index,
+				Size = UDim2.new(1, 0, 0, LINE),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Parent = box,
+			})
 			Components.textOutline(item, 2)
 			lines[index] = item
 		end

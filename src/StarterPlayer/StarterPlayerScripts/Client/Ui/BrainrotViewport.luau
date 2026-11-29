@@ -24,7 +24,13 @@ local function template(def: Brainrots.BrainrotDef, variant: Variants.VariantDef
 end
 
 -- Creates a ViewportFrame showing the brainrot, framed to fit, inside `parent`.
-local function create(def: Brainrots.BrainrotDef, parent: Instance, position: UDim2, size: UDim2, variant: Variants.VariantDef?): ViewportFrame
+local function create(
+	def: Brainrots.BrainrotDef,
+	parent: Instance,
+	position: UDim2,
+	size: UDim2,
+	variant: Variants.VariantDef?
+): ViewportFrame
 	local viewport = Instance.new("ViewportFrame")
 	viewport.Position = position
 	viewport.Size = size
@@ -42,7 +48,10 @@ local function create(def: Brainrots.BrainrotDef, parent: Instance, position: UD
 	local reach = math.max(boxSize.X, boxSize.Y) * 1.25 + boxSize.Z
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 40
-	camera.CFrame = CFrame.lookAt(boxCFrame.Position + Vector3.new(0, boxSize.Y * 0.25, -reach), boxCFrame.Position)
+	camera.CFrame = CFrame.lookAt(
+		boxCFrame.Position + Vector3.new(0, boxSize.Y * 0.25, -reach),
+		boxCFrame.Position
+	)
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
 

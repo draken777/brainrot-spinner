@@ -44,7 +44,13 @@ local Quests: { QuestDef } = {
 	{ id = "roll_10", displayName = "Roll 10 times", stat = "rolls", target = 10, gems = 2 },
 	{ id = "roll_50", displayName = "Roll 50 times", stat = "rolls", target = 50, gems = 6 },
 	{ id = "place_5", displayName = "Place 5 brainrots", stat = "placed", target = 5, gems = 2 },
-	{ id = "collect_10", displayName = "Collect cash 10 times", stat = "collects", target = 10, gems = 3 },
+	{
+		id = "collect_10",
+		displayName = "Collect cash 10 times",
+		stat = "collects",
+		target = 10,
+		gems = 3,
+	},
 }
 
 local questById: { [string]: QuestDef } = {}
@@ -62,7 +68,9 @@ local function dailyIndex(streak: number): number
 end
 
 local function cashFor(prize: Prize, incomePerSecond: number): number
-	return if prize.cashSeconds then math.floor(math.max(MIN_CASH, incomePerSecond * prize.cashSeconds)) else 0
+	return if prize.cashSeconds
+		then math.floor(math.max(MIN_CASH, incomePerSecond * prize.cashSeconds))
+		else 0
 end
 
 -- The "rare dice" prize: the best dice the player could buy with about 15 minutes of income,

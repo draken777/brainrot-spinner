@@ -55,7 +55,9 @@ local function message(who: string, name: string, rarity: string, variant: strin
 	if variant == "rainbow" then
 		return `<b>{rainbow(text)}</b>`
 	end
-	local base = if mutated then def.color else (Rarities[rarity :: any] and Rarities[rarity :: any].color or Color3.new(1, 1, 1))
+	local base = if mutated
+		then def.color
+		else (Rarities[rarity :: any] and Rarities[rarity :: any].color or Color3.new(1, 1, 1))
 	-- Dark colors (like Galaxy purple) are lightened a bit so they read on the chat background.
 	return `<b>{colored(text, base:Lerp(Color3.new(1, 1, 1), 0.25))}</b>`
 end
@@ -69,15 +71,20 @@ local function post(text: string)
 end
 
 function AnnouncementController.start()
-	Net.event("Announce").OnClientEvent:Connect(function(who: string, name: string, rarity: string, variant: string, rollerId: number?)
-		post(message(who, name, rarity, variant))
-		-- Everyone sees the message, but only the player who rolled it hears the jingle.
-		local mine = rollerId == Players.LocalPlayer.UserId
-		if mine and (rarity == "Secret" or rarity == "Divine" or variant == "rainbow") then
-			Components.playSound("bigWin", 0.5)
-		end
-	end)
-	TextChatService.OnIncomingMessage = function(incoming: TextChatMessage): TextChatMessageProperties?
+	Net.event("Announce").OnClientEvent
+		:Connect(
+			function(who: string, name: string, rarity: string, variant: string, rollerId: number?)
+				post(message(who, name, rarity, variant))
+				-- Everyone sees the message, but only the player who rolled it hears the jingle.
+				local mine = rollerId == Players.LocalPlayer.UserId
+				if mine and (rarity == "Secret" or rarity == "Divine" or variant == "rainbow") then
+					Components.playSound("bigWin", 0.5)
+				end
+			end
+		)
+	TextChatService.OnIncomingMessage = function(
+		incoming: TextChatMessage
+	): TextChatMessageProperties?
 		local source = incoming.TextSource
 		local speaker = source and Players:GetPlayerByUserId(source.UserId)
 		local tag = speaker and Tags.byId[speaker:GetAttribute("Tag") :: any]

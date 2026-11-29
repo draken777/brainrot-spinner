@@ -91,7 +91,12 @@ return {
 		price = 900000,
 		incomePerSecond = 30000,
 		look = {
-			body = { shape = "Ball", size = v3(2.6, 2.4, 2.6), color = rgb(200, 200, 210), material = Enum.Material.Metal },
+			body = {
+				shape = "Ball",
+				size = v3(2.6, 2.4, 2.6),
+				color = rgb(200, 200, 210),
+				material = Enum.Material.Metal,
+			},
 			snout = { color = rgb(200, 200, 210), length = 1.2 },
 			legs = { count = 2, length = 1.2, color = rgb(140, 90, 50) },
 			props = { hat = rgb(170, 170, 180) },

@@ -46,5 +46,10 @@ end
 if #failed == 0 then
 	print(`Brainrot Spinner server started ({#order} services)`)
 else
-	warn(`Brainrot Spinner server started with {#failed} failed service(s): {table.concat(failed, ", ")}`)
+	warn(
+		`Brainrot Spinner server started with {#failed} failed service(s): {table.concat(
+			failed,
+			", "
+		)}`
+	)
 end

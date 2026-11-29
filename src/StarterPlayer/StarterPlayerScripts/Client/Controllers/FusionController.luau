@@ -66,8 +66,22 @@ local function buildRow(key: string, count: number, order: number)
 	local ready = resultKey ~= nil and count >= Settings.FusionCount
 
 	local card = Components.card(content, order, ROW_HEIGHT)
-	BrainrotCard.create(def, card, UDim2.fromOffset(0, 0), UDim2.fromOffset(70, ROW_HEIGHT - 8), false, variant)
-	label({ Position = UDim2.fromOffset(80, 0), Size = UDim2.new(0.62, -80, 0.36, 0), Text = unitName(key), TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 20, Parent = card })
+	BrainrotCard.create(
+		def,
+		card,
+		UDim2.fromOffset(0, 0),
+		UDim2.fromOffset(70, ROW_HEIGHT - 8),
+		false,
+		variant
+	)
+	label({
+		Position = UDim2.fromOffset(80, 0),
+		Size = UDim2.new(0.62, -80, 0.36, 0),
+		Text = unitName(key),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 20,
+		Parent = card,
+	})
 	label({
 		Position = UDim2.new(0, 80, 0.36, 0),
 		Size = UDim2.new(0.62, -80, 0.28, 0),
@@ -90,7 +104,10 @@ local function buildRow(key: string, count: number, order: number)
 		Parent = card,
 	})
 	Components.button({
-		Text = if ready then "Fuse!" elseif resultKey then `Need {Settings.FusionCount - count} more` else "Max",
+		Text = if ready
+			then "Fuse!"
+			elseif resultKey then `Need {Settings.FusionCount - count} more`
+			else "Max",
 		Color = if ready then Theme.Purple else Theme.Disabled,
 		Size = UDim2.new(0.34, 0, 0.7, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -133,21 +150,59 @@ local function recipes(rebirths: number): { Brainrots.BrainrotDef }
 	return result
 end
 
-local function buildRecipeRow(def: Brainrots.BrainrotDef, have: { [string]: boolean }, rebirths: number, order: number)
+local function buildRecipeRow(
+	def: Brainrots.BrainrotDef,
+	have: { [string]: boolean },
+	rebirths: number,
+	order: number
+)
 	local halves = def.fusionOf :: { string }
 	local locked = (def.rebirth or 0) > rebirths
 	local ready = not locked and have[halves[1]] == true and have[halves[2]] == true
 	local card = Components.card(content, order, ROW_HEIGHT)
-	BrainrotCard.create(def, card, UDim2.fromOffset(0, 0), UDim2.fromOffset(70, ROW_HEIGHT - 8), locked)
-	label({ Position = UDim2.fromOffset(80, 0), Size = UDim2.new(0.62, -80, 0.36, 0), Text = `{def.displayName}  {Format.money(boosted(def.incomePerSecond))}/s`, TextColor3 = Theme.Yellow, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 20, Parent = card })
+	BrainrotCard.create(
+		def,
+		card,
+		UDim2.fromOffset(0, 0),
+		UDim2.fromOffset(70, ROW_HEIGHT - 8),
+		locked
+	)
+	label({
+		Position = UDim2.fromOffset(80, 0),
+		Size = UDim2.new(0.62, -80, 0.36, 0),
+		Text = `{def.displayName}  {Format.money(boosted(def.incomePerSecond))}/s`,
+		TextColor3 = Theme.Yellow,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 20,
+		Parent = card,
+	})
 	-- Halves the player has are green, missing ones red.
 	local parts = {}
 	for _, half in halves do
 		local color = if have[half] then Theme.Green else Theme.Red
-		table.insert(parts, `<font color="#{color:ToHex()}">{Brainrots.byId[half].displayName}</font>`)
+		table.insert(
+			parts,
+			`<font color="#{color:ToHex()}">{Brainrots.byId[half].displayName}</font>`
+		)
 	end
-	label({ Position = UDim2.new(0, 80, 0.36, 0), Size = UDim2.new(0.62, -80, 0.28, 0), RichText = true, Text = table.concat(parts, "  +  "), TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 16, Parent = card })
-	label({ Position = UDim2.new(0, 80, 0.64, 0), Size = UDim2.new(0.62, -80, 0.3, 0), Text = `Fee: {Format.money(def.price * Settings.FusionRecipeFee)}`, TextColor3 = Theme.Cash, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 16, Parent = card })
+	label({
+		Position = UDim2.new(0, 80, 0.36, 0),
+		Size = UDim2.new(0.62, -80, 0.28, 0),
+		RichText = true,
+		Text = table.concat(parts, "  +  "),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 16,
+		Parent = card,
+	})
+	label({
+		Position = UDim2.new(0, 80, 0.64, 0),
+		Size = UDim2.new(0.62, -80, 0.3, 0),
+		Text = `Fee: {Format.money(def.price * Settings.FusionRecipeFee)}`,
+		TextColor3 = Theme.Cash,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 16,
+		Parent = card,
+	})
 	Components.button({
 		Text = if locked then `Rebirth {def.rebirth}` elseif ready then "Fuse!" else "Need both",
 		Color = if ready then Theme.Purple else Theme.Disabled,
@@ -214,7 +269,15 @@ function FusionController.start()
 		lastKey = ""
 		rebuild()
 	end, false)
-	header = label({ LayoutOrder = 0, Size = UDim2.new(1, -8, 0, 60), Text = "", TextColor3 = Theme.Muted, TextWrapped = true, MaxTextSize = 17, Parent = content })
+	header = label({
+		LayoutOrder = 0,
+		Size = UDim2.new(1, -8, 0, 60),
+		Text = "",
+		TextColor3 = Theme.Muted,
+		TextWrapped = true,
+		MaxTextSize = 17,
+		Parent = content,
+	})
 	State.changed:Connect(function()
 		if UIController.isOpen("Fusion") then
 			rebuild()

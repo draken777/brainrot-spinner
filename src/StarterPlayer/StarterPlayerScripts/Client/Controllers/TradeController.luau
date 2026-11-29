@@ -57,12 +57,23 @@ local function grid(order: number, height: number?): Frame
 	}, {
 		Components.corner(10),
 		Components.padding(4),
-		create("UIGridLayout", { CellSize = CELL, CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+		create("UIGridLayout", {
+			CellSize = CELL,
+			CellPadding = UDim2.fromOffset(6, 6),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
 	})
 end
 
 local function title(order: number, text: string): TextLabel
-	local line = label({ LayoutOrder = order, Size = UDim2.new(1, -8, 0, 26), Text = text, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 22, Parent = content })
+	local line = label({
+		LayoutOrder = order,
+		Size = UDim2.new(1, -8, 0, 26),
+		Text = text,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 22,
+		Parent = content,
+	})
 	Components.textOutline(line, 2)
 	return line
 end
@@ -86,10 +97,27 @@ local function card(parent: Frame, order: number, key: string, onClick: (() -> (
 	if not def then
 		return
 	end
-	local holder = create("TextButton", { LayoutOrder = order, Text = "", BackgroundTransparency = 1, AutoButtonColor = false, Parent = parent })
-	local frame = create("Frame", { Size = UDim2.new(1, 0, 1, -20), BackgroundTransparency = 1, Parent = holder })
+	local holder = create("TextButton", {
+		LayoutOrder = order,
+		Text = "",
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Parent = parent,
+	})
+	local frame = create(
+		"Frame",
+		{ Size = UDim2.new(1, 0, 1, -20), BackgroundTransparency = 1, Parent = holder }
+	)
 	BrainrotCard.create(def, frame, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), false, variant)
-	local line = label({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 18), Text = `{Format.money(boosted(Economy.unitIncome(key)))}/s`, TextColor3 = Theme.Cash, MaxTextSize = 16, Parent = holder })
+	local line = label({
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 18),
+		Text = `{Format.money(boosted(Economy.unitIncome(key)))}/s`,
+		TextColor3 = Theme.Cash,
+		MaxTextSize = 16,
+		Parent = holder,
+	})
 	Components.textOutline(line, 2)
 	if onClick then
 		holder.Activated:Connect(onClick)
@@ -129,12 +157,21 @@ local function render()
 		end
 	end
 	if #inventory == 0 then
-		label({ Size = UDim2.fromOffset(300, 30), Text = "Your inventory is empty.", TextColor3 = Theme.Muted, MaxTextSize = 18, Parent = inventoryGrid })
+		label({
+			Size = UDim2.fromOffset(300, 30),
+			Text = "Your inventory is empty.",
+			TextColor3 = Theme.Muted,
+			MaxTextSize = 18,
+			Parent = inventoryGrid,
+		})
 	end
 	local you = if trade.myReady then "You: READY" else "You: not ready"
 	local them = if trade.theirReady then `{trade.partner}: READY` else `{trade.partner}: not ready`
-	local values = `{Format.money(boosted(trade.myValue))}/s vs {Format.money(boosted(trade.theirValue))}/s`
-	status.Text = if trade.balanced then `{you}   |   {them}\n{values}` else `Must be within 10%: {values}`
+	local values =
+		`{Format.money(boosted(trade.myValue))}/s vs {Format.money(boosted(trade.theirValue))}/s`
+	status.Text = if trade.balanced
+		then `{you}   |   {them}\n{values}`
+		else `Must be within 10%: {values}`
 	status.TextColor3 = if trade.balanced then Theme.Text else Theme.Red
 	readyButton.BackgroundColor3 = if trade.myReady then Theme.Yellow else Theme.Green
 	Components.setText(readyButton, if trade.myReady then "Unready" else "Ready")
@@ -153,17 +190,36 @@ local function showInvite(from: Player, seconds: number)
 		Parent = UIController.screen(),
 	}, { Components.corner(14), Components.stroke(Theme.Purple, 4) })
 	invitePopup = popup
-	label({ Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 0, 36), Text = `{from.DisplayName} wants to trade!`, MaxTextSize = 24, ZIndex = 41, Parent = popup })
+	label({
+		Position = UDim2.fromOffset(10, 8),
+		Size = UDim2.new(1, -20, 0, 36),
+		Text = `{from.DisplayName} wants to trade!`,
+		MaxTextSize = 24,
+		ZIndex = 41,
+		Parent = popup,
+	})
 	local function answer(yes: boolean)
 		if popup.Parent then
 			popup:Destroy()
 			respond:FireServer(yes)
 		end
 	end
-	Components.button({ Text = "Accept", Color = Theme.Green, Size = UDim2.fromOffset(150, 46), Position = UDim2.fromOffset(16, 54), Parent = popup }, function()
+	Components.button({
+		Text = "Accept",
+		Color = Theme.Green,
+		Size = UDim2.fromOffset(150, 46),
+		Position = UDim2.fromOffset(16, 54),
+		Parent = popup,
+	}, function()
 		answer(true)
 	end)
-	Components.button({ Text = "Decline", Color = Theme.Red, Size = UDim2.fromOffset(150, 46), Position = UDim2.new(1, -166, 0, 54), Parent = popup }, function()
+	Components.button({
+		Text = "Decline",
+		Color = Theme.Red,
+		Size = UDim2.fromOffset(150, 46),
+		Position = UDim2.new(1, -166, 0, 54),
+		Parent = popup,
+	}, function()
 		answer(false)
 	end)
 	task.delay(seconds, function()
@@ -192,13 +248,38 @@ function TradeController.start()
 	myGrid = grid(2, 98)
 	theirTitle = title(3, "Their offer")
 	theirGrid = grid(4, 98)
-	local bar = create("Frame", { LayoutOrder = 5, Size = UDim2.new(1, -8, 0, 50), BackgroundTransparency = 1, Parent = content })
-	status = label({ Size = UDim2.new(1, -260, 1, 0), Text = "", TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 20, Parent = bar })
+	local bar = create("Frame", {
+		LayoutOrder = 5,
+		Size = UDim2.new(1, -8, 0, 50),
+		BackgroundTransparency = 1,
+		Parent = content,
+	})
+	status = label({
+		Size = UDim2.new(1, -260, 1, 0),
+		Text = "",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 20,
+		Parent = bar,
+	})
 	Components.textOutline(status, 2)
-	readyButton = Components.button({ Text = "Ready", Color = Theme.Green, Size = UDim2.fromOffset(120, 46), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -130, 0, 2), Parent = bar }, function()
+	readyButton = Components.button({
+		Text = "Ready",
+		Color = Theme.Green,
+		Size = UDim2.fromOffset(120, 46),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -130, 0, 2),
+		Parent = bar,
+	}, function()
 		act:FireServer("ready")
 	end)
-	Components.button({ Text = "Cancel", Color = Theme.Red, Size = UDim2.fromOffset(120, 46), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 2), Parent = bar }, function()
+	Components.button({
+		Text = "Cancel",
+		Color = Theme.Red,
+		Size = UDim2.fromOffset(120, 46),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 2),
+		Parent = bar,
+	}, function()
 		act:FireServer("cancel")
 	end)
 	title(6, "Your inventory (tap to offer)")

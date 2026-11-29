@@ -29,12 +29,22 @@ local function side(parent: Instance, a: Vector3, b: Vector3)
 	local facing = CFrame.lookAt(center, b) -- the side runs along its local -Z
 
 	for _, height in { 1.6, 3.6 } do
-		part(parent, { Name = "Rail", Size = Vector3.new(0.5, 0.6, length), CFrame = facing + Vector3.new(0, height, 0), Color = WOOD_LIGHT })
+		part(parent, {
+			Name = "Rail",
+			Size = Vector3.new(0.5, 0.6, length),
+			CFrame = facing + Vector3.new(0, height, 0),
+			Color = WOOD_LIGHT,
+		})
 	end
 	local posts = math.max(1, math.floor(length / POST_SPACING))
 	for i = 0, posts do
 		local at = a:Lerp(b, i / posts)
-		part(parent, { Name = "Post", Size = Vector3.new(1, FENCE_HEIGHT, 1), CFrame = CFrame.new(at + Vector3.new(0, FENCE_HEIGHT / 2, 0)), Color = WOOD })
+		part(parent, {
+			Name = "Post",
+			Size = Vector3.new(1, FENCE_HEIGHT, 1),
+			CFrame = CFrame.new(at + Vector3.new(0, FENCE_HEIGHT / 2, 0)),
+			Color = WOOD,
+		})
 	end
 
 	part(parent, {
@@ -56,7 +66,12 @@ local function build(parent: Instance)
 	folder.Name = "Boundary"
 
 	local x0, x1, z0, z1 = Layout.MapMinX, Layout.MapMaxX, Layout.MapMinZ, Layout.MapMaxZ
-	local corners = { Vector3.new(x0, 0, z0), Vector3.new(x1, 0, z0), Vector3.new(x1, 0, z1), Vector3.new(x0, 0, z1) }
+	local corners = {
+		Vector3.new(x0, 0, z0),
+		Vector3.new(x1, 0, z0),
+		Vector3.new(x1, 0, z1),
+		Vector3.new(x0, 0, z1),
+	}
 	for i, corner in corners do
 		side(folder, corner, corners[i % #corners + 1])
 	end

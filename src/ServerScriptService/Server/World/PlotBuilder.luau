@@ -101,27 +101,86 @@ local function buildWalls(model: Model, origin: CFrame, trim: Color3, top: numbe
 			Color = GLASS,
 			Material = Enum.Material.Glass,
 			Transparency = GLASS_TRANSPARENCY,
-		}).Parent = model
+		}).Parent =
+			model
 	end
-	glass(Vector3.new(WALL_THICKNESS, height, SIZE.Z), Vector3.new(-half.X + inset, top + height / 2, 0))
-	glass(Vector3.new(WALL_THICKNESS, height, SIZE.Z), Vector3.new(half.X - inset, top + height / 2, 0))
-	glass(Vector3.new(SIZE.X, height, WALL_THICKNESS), Vector3.new(0, top + height / 2, half.Z - inset))
+	glass(
+		Vector3.new(WALL_THICKNESS, height, SIZE.Z),
+		Vector3.new(-half.X + inset, top + height / 2, 0)
+	)
+	glass(
+		Vector3.new(WALL_THICKNESS, height, SIZE.Z),
+		Vector3.new(half.X - inset, top + height / 2, 0)
+	)
+	glass(
+		Vector3.new(SIZE.X, height, WALL_THICKNESS),
+		Vector3.new(0, top + height / 2, half.Z - inset)
+	)
 	local openHeight = FLOOR_HEIGHT - 1.6 -- the open front, up to the edge of the deck above
 	local upper = height - openHeight
-	glass(Vector3.new(SIZE.X, upper, WALL_THICKNESS), Vector3.new(0, top + openHeight + upper / 2, -half.Z + inset))
+	glass(
+		Vector3.new(SIZE.X, upper, WALL_THICKNESS),
+		Vector3.new(0, top + openHeight + upper / 2, -half.Z + inset)
+	)
 	-- A trim-colored frame along the top of the glass.
-	part({ Name = "WallCap", Size = Vector3.new(SIZE.X + 1, 0.6, WALL_THICKNESS + 1), CFrame = origin * CFrame.new(0, top + height, -half.Z + inset), Color = trim }).Parent = model
-	part({ Name = "WallCap", Size = Vector3.new(SIZE.X + 1, 0.6, WALL_THICKNESS + 1), CFrame = origin * CFrame.new(0, top + height, half.Z - inset), Color = trim }).Parent = model
+	part({
+		Name = "WallCap",
+		Size = Vector3.new(SIZE.X + 1, 0.6, WALL_THICKNESS + 1),
+		CFrame = origin * CFrame.new(0, top + height, -half.Z + inset),
+		Color = trim,
+	}).Parent =
+		model
+	part({
+		Name = "WallCap",
+		Size = Vector3.new(SIZE.X + 1, 0.6, WALL_THICKNESS + 1),
+		CFrame = origin * CFrame.new(0, top + height, half.Z - inset),
+		Color = trim,
+	}).Parent =
+		model
 	for _, side in { -1, 1 } do
-		part({ Name = "WallCap", Size = Vector3.new(WALL_THICKNESS + 1, 0.6, SIZE.Z + 1), CFrame = origin * CFrame.new(side * (half.X - inset), top + height, 0), Color = trim }).Parent = model
+		part({
+			Name = "WallCap",
+			Size = Vector3.new(WALL_THICKNESS + 1, 0.6, SIZE.Z + 1),
+			CFrame = origin * CFrame.new(side * (half.X - inset), top + height, 0),
+			Color = trim,
+		}).Parent =
+			model
 	end
 	-- Corner towers with a glowing red top.
-	for _, corner in { Vector3.new(-1, 0, -1), Vector3.new(1, 0, -1), Vector3.new(-1, 0, 1), Vector3.new(1, 0, 1) } do
+	for _, corner in
+		{
+			Vector3.new(-1, 0, -1),
+			Vector3.new(1, 0, -1),
+			Vector3.new(-1, 0, 1),
+			Vector3.new(1, 0, 1),
+		}
+	do
 		local at = Vector3.new(corner.X * (half.X - 1), 0, corner.Z * (half.Z - 1))
 		local towerHeight = height + 3
-		part({ Name = "Tower", Size = Vector3.new(TOWER, towerHeight, TOWER), CFrame = origin * CFrame.new(at + Vector3.new(0, top + towerHeight / 2, 0)), Color = TOWER_COLOR }, STUDS).Parent = model
-		part({ Name = "TowerBand", Size = Vector3.new(TOWER + 0.4, 0.6, TOWER + 0.4), CFrame = origin * CFrame.new(at + Vector3.new(0, top + openHeight, 0)), Color = trim, Material = Enum.Material.Neon }).Parent = model
-		part({ Name = "TowerLight", Shape = Enum.PartType.Ball, Size = Vector3.one * (TOWER + 0.8), CFrame = origin * CFrame.new(at + Vector3.new(0, top + towerHeight + 0.6, 0)), Color = TOWER_LIGHT, Material = Enum.Material.Neon }).Parent = model
+		part({
+			Name = "Tower",
+			Size = Vector3.new(TOWER, towerHeight, TOWER),
+			CFrame = origin * CFrame.new(at + Vector3.new(0, top + towerHeight / 2, 0)),
+			Color = TOWER_COLOR,
+		}, STUDS).Parent =
+			model
+		part({
+			Name = "TowerBand",
+			Size = Vector3.new(TOWER + 0.4, 0.6, TOWER + 0.4),
+			CFrame = origin * CFrame.new(at + Vector3.new(0, top + openHeight, 0)),
+			Color = trim,
+			Material = Enum.Material.Neon,
+		}).Parent =
+			model
+		part({
+			Name = "TowerLight",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * (TOWER + 0.8),
+			CFrame = origin * CFrame.new(at + Vector3.new(0, top + towerHeight + 0.6, 0)),
+			Color = TOWER_LIGHT,
+			Material = Enum.Material.Neon,
+		}).Parent =
+			model
 	end
 end
 
@@ -132,12 +191,27 @@ local function build(index: number, origin: CFrame, trim: Color3, parent: Instan
 	local top = SIZE.Y
 
 	-- A lighter skirt in the plot's trim color, then the raised stone platform on top.
-	part({ Name = "Skirt", Size = Vector3.new(SIZE.X + 3, 1, SIZE.Z + 3), CFrame = origin * CFrame.new(0, 0.5, 0), Color = trim }, STUDS).Parent = model
-	local base = part({ Name = "Base", Size = SIZE, CFrame = origin * CFrame.new(0, top / 2, 0), Color = STONE }, STUDS)
+	part({
+		Name = "Skirt",
+		Size = Vector3.new(SIZE.X + 3, 1, SIZE.Z + 3),
+		CFrame = origin * CFrame.new(0, 0.5, 0),
+		Color = trim,
+	}, STUDS).Parent =
+		model
+	local base = part(
+		{ Name = "Base", Size = SIZE, CFrame = origin * CFrame.new(0, top / 2, 0), Color = STONE },
+		STUDS
+	)
 	base.Parent = model
 	model.PrimaryPart = base
 
-	part({ Name = "Carpet", Size = Vector3.new(CARPET_WIDTH, 0.2, SIZE.Z), CFrame = origin * CFrame.new(0, top + 0.1, 0), Color = CARPET }, STUDS).Parent = model
+	part({
+		Name = "Carpet",
+		Size = Vector3.new(CARPET_WIDTH, 0.2, SIZE.Z),
+		CFrame = origin * CFrame.new(0, top + 0.1, 0),
+		Color = CARPET,
+	}, STUDS).Parent =
+		model
 	-- Carpeted ramp up to the entrance (a wedge rises toward +Z).
 	part({
 		ClassName = "WedgePart",
@@ -145,7 +219,8 @@ local function build(index: number, origin: CFrame, trim: Color3, parent: Instan
 		Size = Vector3.new(CARPET_WIDTH, top, RAMP_LENGTH),
 		CFrame = origin * CFrame.new(0, top / 2, -half.Z - RAMP_LENGTH / 2),
 		Color = CARPET,
-	}, STUDS).Parent = model
+	}, STUDS).Parent =
+		model
 
 	local spawnPad = part({
 		Name = "Spawn",
@@ -161,15 +236,40 @@ local function build(index: number, origin: CFrame, trim: Color3, parent: Instan
 	-- Upper floors: a deck with its own carpet, held up by the corner towers (buildWalls).
 	for floor = 2, FLOORS do
 		local y = top + (floor - 1) * FLOOR_HEIGHT
-		part({ Name = `Deck{floor}`, Size = Vector3.new(SIZE.X, 1, SIZE.Z), CFrame = origin * CFrame.new(0, y - 0.5, 0), Color = STONE }, STUDS).Parent = model
-		part({ Name = `Carpet{floor}`, Size = Vector3.new(CARPET_WIDTH, 0.2, SIZE.Z), CFrame = origin * CFrame.new(0, y + 0.1, 0), Color = CARPET }, STUDS).Parent = model
+		part({
+			Name = `Deck{floor}`,
+			Size = Vector3.new(SIZE.X, 1, SIZE.Z),
+			CFrame = origin * CFrame.new(0, y - 0.5, 0),
+			Color = STONE,
+		}, STUDS).Parent =
+			model
+		part({
+			Name = `Carpet{floor}`,
+			Size = Vector3.new(CARPET_WIDTH, 0.2, SIZE.Z),
+			CFrame = origin * CFrame.new(0, y + 0.1, 0),
+			Color = CARPET,
+		}, STUDS).Parent =
+			model
 		-- A trim-colored edge so it's clear where the deck ends.
-		part({ Name = "DeckEdge", Size = Vector3.new(SIZE.X + 1, 0.6, SIZE.Z + 1), CFrame = origin * CFrame.new(0, y - 1.3, 0), Color = trim }, STUDS).Parent = model
+		part({
+			Name = "DeckEdge",
+			Size = Vector3.new(SIZE.X + 1, 0.6, SIZE.Z + 1),
+			CFrame = origin * CFrame.new(0, y - 1.3, 0),
+			Color = trim,
+		}, STUDS).Parent =
+			model
 		-- Ceiling lamps under the deck, so the floor below isn't dark: one over each column of
 		-- pedestals and one over the carpet, in each third of the base.
 		for _, x in { -COLUMN_X, 0, COLUMN_X } do
 			for _, z in { -SIZE.Z / 3, 0, SIZE.Z / 3 } do
-				local lamp = part({ Name = "CeilingLamp", Size = Vector3.new(6, 0.3, 4), CFrame = origin * CFrame.new(x, y - 1.75, z), Color = CEILING_LIGHT, Material = Enum.Material.Neon, CanCollide = false })
+				local lamp = part({
+					Name = "CeilingLamp",
+					Size = Vector3.new(6, 0.3, 4),
+					CFrame = origin * CFrame.new(x, y - 1.75, z),
+					Color = CEILING_LIGHT,
+					Material = Enum.Material.Neon,
+					CanCollide = false,
+				})
 				local light = Instance.new("PointLight")
 				light.Color = CEILING_LIGHT
 				light.Range = 18
@@ -203,7 +303,9 @@ local function build(index: number, origin: CFrame, trim: Color3, parent: Instan
 				prompt.ActionText = if direction == "Up" then "Go up" else "Go down"
 				prompt.ObjectText = `Floor {if direction == "Up" then floor + 1 else floor - 1}`
 				-- E, unless this floor has both buttons; then going down is Q.
-				prompt.KeyboardKeyCode = if direction == "Down" and floor < FLOORS then Enum.KeyCode.Q else Enum.KeyCode.E
+				prompt.KeyboardKeyCode = if direction == "Down" and floor < FLOORS
+					then Enum.KeyCode.Q
+					else Enum.KeyCode.E
 				prompt.HoldDuration = 0
 				prompt.MaxActivationDistance = 10
 				prompt.RequiresLineOfSight = false
@@ -227,7 +329,9 @@ local function build(index: number, origin: CFrame, trim: Color3, parent: Instan
 		local slot = part({
 			Name = `Slot{#slots + 1}`,
 			Size = PEDESTAL,
-			CFrame = origin * CFrame.new(side * COLUMN_X, y + PEDESTAL.Y / 2, z) * CFrame.Angles(0, side * math.pi / 2, 0),
+			CFrame = origin
+				* CFrame.new(side * COLUMN_X, y + PEDESTAL.Y / 2, z)
+				* CFrame.Angles(0, side * math.pi / 2, 0),
 		}, STUDS)
 		slot.Parent = model
 		table.insert(slots, slot)
@@ -264,7 +368,12 @@ local function build(index: number, origin: CFrame, trim: Color3, parent: Instan
 	buildWalls(model, origin, trim, top)
 	local signHeight = 3.5
 	local signY = top + FLOOR_HEIGHT - 1.6 - signHeight / 2
-	local sign = part({ Name = "Sign", Size = Vector3.new(CARPET_WIDTH + 6, signHeight, 0.6), CFrame = origin * CFrame.new(0, signY, -half.Z - 0.2), Color = trim })
+	local sign = part({
+		Name = "Sign",
+		Size = Vector3.new(CARPET_WIDTH + 6, signHeight, 0.6),
+		CFrame = origin * CFrame.new(0, signY, -half.Z - 0.2),
+		Color = trim,
+	})
 	sign.Parent = model
 
 	model.Parent = parent
@@ -273,7 +382,10 @@ local function build(index: number, origin: CFrame, trim: Color3, parent: Instan
 		model = model,
 		spawn = spawnPad,
 		slots = slots,
-		signLabels = { addSignFace(sign, Enum.NormalId.Front), addSignFace(sign, Enum.NormalId.Back) },
+		signLabels = {
+			addSignFace(sign, Enum.NormalId.Front),
+			addSignFace(sign, Enum.NormalId.Back),
+		},
 		cashPads = cashPads,
 		padLabels = padLabels,
 		elevators = elevators,

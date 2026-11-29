@@ -1,7 +1,9 @@
 --!strict
--- Builds the Fusion Machine at the far end of the escalators, facing the market: a glowing tank
--- with three feeder pillars (3 in, 1 out) and a console whose prompt opens the Fusion menu.
+-- Builds the Fusion Machine at the far end of the escalators, facing the market: the 3D model
+-- (ShopModels "fusion_machine") or, if it is missing, a part-built glowing tank with three feeder
+-- pillars. Either way a console up front carries the prompt that opens the Fusion menu.
 local Layout = require(script.Parent.Layout)
+local ShopModels = require(script.Parent.ShopModels)
 
 local ORIGIN = Layout.FusionOrigin -- local +Z faces the market
 local BODY_COLOR = Color3.fromRGB(45, 30, 80)
@@ -23,7 +25,15 @@ local function part(parent: Instance, props: { [string]: any }): Part
 end
 
 -- An upright cylinder of this height and diameter, its bottom at y.
-local function column(parent: Instance, name: string, at: CFrame, y: number, height: number, diameter: number, props: { [string]: any }?): Part
+local function column(
+	parent: Instance,
+	name: string,
+	at: CFrame,
+	y: number,
+	height: number,
+	diameter: number,
+	props: { [string]: any }?
+): Part
 	local p = part(parent, {
 		Name = name,
 		Shape = Enum.PartType.Cylinder,
@@ -53,28 +63,22 @@ local function floatingLabel(parent: BasePart, text: string)
 	label.Parent = gui
 end
 
-local function build(parent: Instance)
-	local old = parent:FindFirstChild("FusionMachine")
-	if old then
-		old:Destroy()
-	end
-	local model = Instance.new("Model")
-	model.Name = "FusionMachine"
-
-	part(model, {
-		Name = "Plaza",
-		Size = Vector3.new(34, 0.4, 34),
-		CFrame = ORIGIN * CFrame.new(0, 0.2, 2),
-		Color = Color3.fromRGB(70, 55, 120),
-		Material = Enum.Material.Slate,
-	})
-
+-- The old look: tank, dome, core, label and feeders. Returns the console.
+local function buildParts(model: Model): Part
 	-- The tank: a base, a tall body with glowing rings, and a glass dome full of light.
 	local center = ORIGIN * CFrame.new(0, 0, -5)
 	column(model, "Base", center, 0.4, 2, 16)
 	column(model, "Body", center, 2.4, 10, 11, { Material = Enum.Material.Metal })
 	for i, y in { 4.5, 8.5 } do
-		column(model, "Ring", center, y, 0.8, 11.6, { Color = if i == 1 then GLOW else GLOW_2, Material = Enum.Material.Neon })
+		column(
+			model,
+			"Ring",
+			center,
+			y,
+			0.8,
+			11.6,
+			{ Color = if i == 1 then GLOW else GLOW_2, Material = Enum.Material.Neon }
+		)
 	end
 	part(model, {
 		Name = "Dome",
@@ -99,22 +103,90 @@ local function build(parent: Instance)
 	light.Range = 24
 	light.Brightness = 2
 	light.Parent = core
-	floatingLabel(part(model, { Name = "LabelAnchor", Size = Vector3.one, CFrame = center * CFrame.new(0, 21, 0), Transparency = 1, CanCollide = false }), "FUSION MACHINE")
+	floatingLabel(
+		part(model, {
+			Name = "LabelAnchor",
+			Size = Vector3.one,
+			CFrame = center * CFrame.new(0, 21, 0),
+			Transparency = 1,
+			CanCollide = false,
+		}),
+		"FUSION MACHINE"
+	)
 
 	-- Three feeder pillars in an arc in front: three go in, one comes out.
 	for i = -1, 1 do
 		local at = center * CFrame.Angles(0, math.rad(i * 40), 0) * CFrame.new(0, 0, 10)
 		column(model, "Feeder", at, 0.4, 4, 2.4, { Material = Enum.Material.Metal })
-		column(model, "FeederGlow", at, 4.4, 0.6, 2.8, { Color = GLOW_2, Material = Enum.Material.Neon })
+		column(
+			model,
+			"FeederGlow",
+			at,
+			4.4,
+			0.6,
+			2.8,
+			{ Color = GLOW_2, Material = Enum.Material.Neon }
+		)
 	end
 
-	local console = part(model, {
+	return part(model, {
 		Name = "Console",
 		Size = Vector3.new(8, 3, 2),
 		CFrame = ORIGIN * CFrame.new(0, 1.9, 9),
 		Color = BODY_COLOR,
 		Material = Enum.Material.Metal,
 	})
+end
+
+local function build(parent: Instance)
+	local old = parent:FindFirstChild("FusionMachine")
+	if old then
+		old:Destroy()
+	end
+	local model = Instance.new("Model")
+	model.Name = "FusionMachine"
+
+	part(model, {
+		Name = "Plaza",
+		Size = Vector3.new(34, 0.4, 34),
+		CFrame = ORIGIN * CFrame.new(0, 0.2, 2),
+		Color = Color3.fromRGB(70, 55, 120),
+		Material = Enum.Material.Slate,
+	})
+
+	local console: Part
+	local building = ShopModels.place("fusion_machine", model, ORIGIN)
+	if building then
+		-- The model has its own console and is solid; this one only carries the prompt.
+		console = part(model, {
+			Name = "Console",
+			Size = Vector3.new(8, 3, 2.4),
+			CFrame = ORIGIN * CFrame.new(0, 1.9, 9),
+			Transparency = 1,
+			CanCollide = false,
+		})
+		local core = building:FindFirstChild("GlowCore")
+		if core then
+			local light = Instance.new("PointLight")
+			light.Color = GLOW_2
+			light.Range = 24
+			light.Brightness = 2
+			light.Parent = core
+		end
+		local top = ShopModels.height(building, ORIGIN)
+		floatingLabel(
+			part(model, {
+				Name = "LabelAnchor",
+				Size = Vector3.one,
+				CFrame = ORIGIN * CFrame.new(0, top + 1.5, -5),
+				Transparency = 1,
+				CanCollide = false,
+			}),
+			"FUSION MACHINE"
+		)
+	else
+		console = buildParts(model)
+	end
 	part(model, {
 		Name = "Pad",
 		Shape = Enum.PartType.Cylinder,

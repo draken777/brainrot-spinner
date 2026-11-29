@@ -26,7 +26,12 @@ local BrainrotService = {}
 
 -- What render() has put on each pedestal, so later renders only touch the pedestals that changed
 -- (rebuilding everything made the whole base blink).
-type SlotView = { key: string?, model: Model?, incomeLabel: TextLabel?, placePrompt: ProximityPrompt? }
+type SlotView = {
+	key: string?,
+	model: Model?,
+	incomeLabel: TextLabel?,
+	placePrompt: ProximityPrompt?,
+}
 type Rendered = { folder: Folder, slots: { [number]: SlotView } }
 local rendered: { [Player]: Rendered } = {}
 local canAct = RateLimit.new(Settings.RequestCooldown)
@@ -67,7 +72,13 @@ BrainrotService.changed = changed
 local function place(player: Player, slot: number)
 	local data = DataService.get(player)
 	local tool = heldTool(player)
-	if not data or not tool or data.placed[tostring(slot)] or slot > Economy.slotCount(data) or not canAct(player) then
+	if
+		not data
+		or not tool
+		or data.placed[tostring(slot)]
+		or slot > Economy.slotCount(data)
+		or not canAct(player)
+	then
 		return
 	end
 	local key = tool:GetAttribute("UnitKey") :: string
@@ -99,7 +110,13 @@ local function pickUp(player: Player, slot: number)
 	changed(player)
 end
 
-local function prompt(parent: Instance, player: Player, action: string, object: string, onTrigger: () -> ()): ProximityPrompt
+local function prompt(
+	parent: Instance,
+	player: Player,
+	action: string,
+	object: string,
+	onTrigger: () -> ()
+): ProximityPrompt
 	local newPrompt = Instance.new("ProximityPrompt")
 	newPrompt.ActionText = action
 	newPrompt.ObjectText = object
@@ -139,7 +156,14 @@ local function clear(player: Player)
 	end
 end
 
-local function buildModel(player: Player, slot: BasePart, index: number, key: string, incomeText: string, folder: Folder): SlotView
+local function buildModel(
+	player: Player,
+	slot: BasePart,
+	index: number,
+	key: string,
+	incomeText: string,
+	folder: Folder
+): SlotView
 	local def, variant = Economy.unit(key)
 	local model = BrainrotModel.build(def :: Brainrots.BrainrotDef, incomeText, variant)
 	model:PivotTo(slot.CFrame * CFrame.new(0, slot.Size.Y / 2, 0))
@@ -155,9 +179,15 @@ local function buildModel(player: Player, slot: BasePart, index: number, key: st
 		end
 	end
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-	prompt(model.PrimaryPart :: BasePart, player, "Pick up", BrainrotService.unitName(key), function()
-		pickUp(player, index)
-	end)
+	prompt(
+		model.PrimaryPart :: BasePart,
+		player,
+		"Pick up",
+		BrainrotService.unitName(key),
+		function()
+			pickUp(player, index)
+		end
+	)
 	model.Parent = folder
 	-- The name/income sign's income line, so a new multiplier only changes its text.
 	local incomeLabel: TextLabel? = nil
@@ -237,11 +267,21 @@ end
 -- Index gems; the "New in your Index" message waits `revealDelay` seconds so it doesn't spoil a
 -- roll animation. Returns the unit key and whether Auto Sell sold it right away, or nil if the
 -- inventory is full.
-function BrainrotService.grant(player: Player, id: string, variant: string?, revealDelay: number?): (string?, boolean)
+function BrainrotService.grant(
+	player: Player,
+	id: string,
+	variant: string?,
+	revealDelay: number?
+): (string?, boolean)
 	local data = DataService.get(player)
 	local variantId = variant or Variants.NORMAL
 	local def = Brainrots.byId[id]
-	if not data or not def or not Variants.byId[variantId] or #data.inventory >= Settings.InventoryLimit then
+	if
+		not data
+		or not def
+		or not Variants.byId[variantId]
+		or #data.inventory >= Settings.InventoryLimit
+	then
 		return nil, false
 	end
 	local key = Variants.key(id, variantId)
@@ -250,13 +290,24 @@ function BrainrotService.grant(player: Player, id: string, variant: string?, rev
 		data.ownedEver[key] = true
 		local gems = Economy.gemsFor(key)
 		data.gems += gems
-		task.delay(revealDelay or 0, Notify.send, player, `New in your Index: {BrainrotService.unitName(key)}! +{gems} gems`, "reward")
+		task.delay(
+			revealDelay or 0,
+			Notify.send,
+			player,
+			`New in your Index: {BrainrotService.unitName(key)}! +{gems} gems`,
+			"reward"
+		)
 	end
 
 	-- Auto Sell: plain duplicates at or below the chosen rarity turn straight into cash.
 	local threshold = Rarities[data.settings.autoSell :: any]
-	if not isNew and threshold and variantId == Variants.NORMAL and Rarities[def.rarity].order <= threshold.order then
-		CashService.add(player, Economy.sellPrice(key))
+	if
+		not isNew
+		and threshold
+		and variantId == Variants.NORMAL
+		and Rarities[def.rarity].order <= threshold.order
+	then
+		CashService.earn(player, Economy.sellPrice(key))
 		DataService.markChanged(player)
 		return key, true
 	end
@@ -311,7 +362,13 @@ end
 -- player saw, so a stale click can't sell whatever has since moved into that spot.
 local function sell(player: Player, where: unknown, index: unknown, key: unknown)
 	local data = DataService.get(player)
-	if not data or typeof(index) ~= "number" or index ~= index // 1 or typeof(key) ~= "string" or not canAct(player) then
+	if
+		not data
+		or typeof(index) ~= "number"
+		or index ~= index // 1
+		or typeof(key) ~= "string"
+		or not canAct(player)
+	then
 		return
 	end
 	if where == "inventory" and data.inventory[index] == key then
@@ -322,9 +379,13 @@ local function sell(player: Player, where: unknown, index: unknown, key: unknown
 		return
 	end
 	local refund = Economy.sellPrice(key)
-	CashService.add(player, refund)
+	CashService.earn(player, refund)
 	changed(player)
-	Notify.send(player, `Sold {BrainrotService.unitName(key)} for {Format.money(refund)}`, "success")
+	Notify.send(
+		player,
+		`Sold {BrainrotService.unitName(key)} for {Format.money(refund)}`,
+		"success"
+	)
 end
 
 -- Sells everything in the inventory (not what's on the base).
@@ -339,7 +400,7 @@ local function sellAll(player: Player)
 	end
 	data.inventory = {}
 	HotbarTools.dropAll(player)
-	CashService.add(player, refund)
+	CashService.earn(player, refund)
 	changed(player)
 	Notify.send(player, `Sold {count} brainrots for {Format.money(refund)}`, "success")
 end
@@ -349,7 +410,13 @@ local function hold(player: Player, index: unknown, key: unknown)
 	local data = DataService.get(player)
 	local backpack = player:FindFirstChildOfClass("Backpack")
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	if not data or not backpack or not humanoid or typeof(index) ~= "number" or typeof(key) ~= "string" then
+	if
+		not data
+		or not backpack
+		or not humanoid
+		or typeof(index) ~= "number"
+		or typeof(key) ~= "string"
+	then
 		return
 	end
 	if data.inventory[index] ~= key or not canAct(player) then

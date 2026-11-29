@@ -50,7 +50,8 @@ export type BrainrotDef = {
 }
 
 -- Divine last: its fused brainrots refer to the ones before.
-local RARITY_FILES: { Rarities.Rarity } = { "Common", "Rare", "Epic", "Legendary", "Mythic", "Secret", "Divine" }
+local RARITY_FILES: { Rarities.Rarity } =
+	{ "Common", "Rare", "Epic", "Legendary", "Mythic", "Secret", "Divine" }
 
 local list: { BrainrotDef } = {}
 local byId: { [string]: BrainrotDef } = {}

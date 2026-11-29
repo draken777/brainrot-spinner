@@ -29,7 +29,11 @@ function FloorService.start()
 						local data = owner and DataService.get(owner)
 						local open = if data then Economy.slotCount(data) else 0
 						if target > 1 and open <= (target - 1) * Settings.SlotsPerFloor then
-							Notify.send(player, `Floor {target} opens at Rebirth {rebirthFor(target)}.`, "error")
+							Notify.send(
+								player,
+								`Floor {target} opens at Rebirth {rebirthFor(target)}.`,
+								"error"
+							)
 							return
 						end
 						local character = player.Character

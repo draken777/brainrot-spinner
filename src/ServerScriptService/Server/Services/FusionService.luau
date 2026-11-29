@@ -73,7 +73,11 @@ local function onFuse(player: Player, key: unknown)
 	DataService.markChanged(player)
 	BrainrotService.render(player)
 	if result then
-		Notify.send(player, `Fused {needed} {BrainrotService.unitName(key)} into a {BrainrotService.unitName(result)}!`, "reward")
+		Notify.send(
+			player,
+			`Fused {needed} {BrainrotService.unitName(key)} into a {BrainrotService.unitName(result)}!`,
+			"reward"
+		)
 	end
 end
 
@@ -110,7 +114,11 @@ local function onFuseRecipe(player: Player, id: unknown)
 			end
 		end
 		if not best then
-			Notify.send(player, `You need a {Brainrots.byId[half].displayName} to make {def.displayName}.`, "error")
+			Notify.send(
+				player,
+				`You need a {Brainrots.byId[half].displayName} to make {def.displayName}.`,
+				"error"
+			)
 			return
 		end
 		table.insert(picks, best)

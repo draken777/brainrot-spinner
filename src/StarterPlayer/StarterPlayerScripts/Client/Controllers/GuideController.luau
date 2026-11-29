@@ -62,7 +62,10 @@ local function currentStep(): Step?
 		if hasAny(data.dice) then
 			return { hint = "Pick your dice from the hotbar, then click to roll it!" }
 		end
-		return { hint = "Follow the yellow line to the Dice Shop and buy a dice!", target = position(ReplicatedStorage, "DiceShopPosition") }
+		return {
+			hint = "Follow the yellow line to the Dice Shop and buy a dice!",
+			target = position(ReplicatedStorage, "DiceShopPosition"),
+		}
 	end
 	-- Their first brainrot is waiting on its pedestal: walk them home once.
 	homeStepStarted = homeStepStarted or os.clock()
@@ -71,13 +74,20 @@ local function currentStep(): Step?
 		return nil
 	end
 	if next(data.placed) == nil then
-		return { hint = "Open your Inventory, press Hold, then place your brainrot on a pedestal at your base!", target = position(player, "PlotSpawn") }
+		return {
+			hint = "Open your Inventory, press Hold, then place your brainrot on a pedestal at your base!",
+			target = position(player, "PlotSpawn"),
+		}
 	end
-	return { hint = "Your brainrot earns money! Step on the green cash pad at your base to collect it.", target = position(player, "PlotSpawn") }
+	return {
+		hint = "Your brainrot earns money! Step on the green cash pad at your base to collect it.",
+		target = position(player, "PlotSpawn"),
+	}
 end
 
 local function build()
-	local gui = UIController.cashLabel and UIController.cashLabel:FindFirstAncestorOfClass("ScreenGui")
+	local gui = UIController.cashLabel
+		and UIController.cashLabel:FindFirstAncestorOfClass("ScreenGui")
 	hint = Components.label({
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -110),
@@ -110,7 +120,14 @@ local function build()
 	billboard.StudsOffsetWorldSpace = Vector3.new(0, 34, 0)
 	billboard.AlwaysOnTop = true
 	billboard.Parent = beacon
-	beaconLabel = Components.label({ Size = UDim2.fromScale(1, 1), Text = "GO HERE", TextColor3 = COLOR, TextStrokeTransparency = 0, MaxTextSize = 40, Parent = billboard })
+	beaconLabel = Components.label({
+		Size = UDim2.fromScale(1, 1),
+		Text = "GO HERE",
+		TextColor3 = COLOR,
+		TextStrokeTransparency = 0,
+		MaxTextSize = 40,
+		Parent = billboard,
+	})
 
 	beam = Instance.new("Beam")
 	beam.Color = ColorSequence.new(COLOR)
@@ -126,7 +143,8 @@ end
 local function update()
 	local step = currentStep()
 	hint.Visible = step ~= nil
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local root = player.Character
+		and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local target = step and step.target
 	if step then
 		hint.Text = step.hint

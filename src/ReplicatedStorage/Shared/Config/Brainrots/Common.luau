@@ -150,7 +150,12 @@ return {
 		price = 3000,
 		incomePerSecond = 100,
 		look = {
-			body = { shape = "Block", size = v3(2, 3, 2), color = rgb(170, 170, 180), material = Enum.Material.Metal },
+			body = {
+				shape = "Block",
+				size = v3(2, 3, 2),
+				color = rgb(170, 170, 180),
+				material = Enum.Material.Metal,
+			},
 			head = { shape = "Ball", size = v3(1.6, 1.6, 1.6), color = SKIN },
 			legs = { count = 2, length = 1.2, color = rgb(90, 90, 100) },
 			props = { antenna = true },

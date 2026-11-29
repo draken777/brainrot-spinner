@@ -62,13 +62,32 @@ end
 
 local BOARDS: { BoardDef } = {
 	-- "TopCash" held raw values capped at 2^53; V2 is log-scaled, so it starts as a new store.
-	{ store = "TopCashV2", title = "Top Earned", color = Color3.fromRGB(255, 210, 60), value = function(data)
-		return data.totalEarned
-	end, format = Format.money, logScale = true },
-	{ store = "TopRebirths", title = "Top Rebirths", color = Color3.fromRGB(255, 90, 170), value = function(data)
-		return data.rebirths
-	end, format = tostring },
-	{ store = "TopIndex", title = "Top Index", color = Color3.fromRGB(80, 220, 160), value = indexCount, format = tostring },
+	{
+		store = "TopCashV2",
+		title = "Top Earned",
+		color = Color3.fromRGB(255, 210, 60),
+		value = function(data)
+			return data.totalEarned
+		end,
+		format = Format.money,
+		logScale = true,
+	},
+	{
+		store = "TopRebirths",
+		title = "Top Rebirths",
+		color = Color3.fromRGB(255, 90, 170),
+		value = function(data)
+			return data.rebirths
+		end,
+		format = tostring,
+	},
+	{
+		store = "TopIndex",
+		title = "Top Index",
+		color = Color3.fromRGB(80, 220, 160),
+		value = indexCount,
+		format = tostring,
+	},
 }
 
 local names: { [number]: string } = {}
@@ -166,7 +185,11 @@ local function refresh(def: BoardDef, store: OrderedDataStore, faces: { { TextLa
 	for _, labels in faces do
 		for i, label in labels do
 			local entry = entries[i]
-			label.Text = if entry then `{i}. {nameFor(tonumber(entry.key) or 0)}  {def.format(decode(def, entry.value))}` else ""
+			label.Text = if entry
+				then `{i}. {nameFor(tonumber(entry.key) or 0)}  {def.format(
+					decode(def, entry.value)
+				)}`
+				else ""
 		end
 	end
 end
@@ -184,7 +207,11 @@ function LeaderboardService.start()
 
 	local middle = (#BOARDS + 1) / 2
 	for i, def in BOARDS do
-		local faces = buildBoard(folder, def, Layout.LeaderboardCFrame * CFrame.new((i - middle) * BOARD_SPACING, 0, 0))
+		local faces = buildBoard(
+			folder,
+			def,
+			Layout.LeaderboardCFrame * CFrame.new((i - middle) * BOARD_SPACING, 0, 0)
+		)
 		local ok, store = pcall(function()
 			return DataStoreService:GetOrderedDataStore(def.store)
 		end)

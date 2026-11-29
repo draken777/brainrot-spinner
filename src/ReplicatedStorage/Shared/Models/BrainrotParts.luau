@@ -28,8 +28,16 @@ function BrainrotParts.part(parent: Instance, props: { [string]: any }): BasePar
 end
 
 -- A Ball, Block or upright Cylinder. Cylinder sizes are (diameter, height, diameter).
-function BrainrotParts.shaped(parent: Instance, shape: string, size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material?): BasePart
-	local props: { [string]: any } = { Color = color, Material = material or Enum.Material.SmoothPlastic }
+function BrainrotParts.shaped(
+	parent: Instance,
+	shape: string,
+	size: Vector3,
+	cframe: CFrame,
+	color: Color3,
+	material: Enum.Material?
+): BasePart
+	local props: { [string]: any } =
+		{ Color = color, Material = material or Enum.Material.SmoothPlastic }
 	if shape == "Cylinder" then
 		props.Shape = Enum.PartType.Cylinder
 		props.Size = Vector3.new(size.Y, size.X, size.Z)
@@ -81,11 +89,23 @@ local builders: { [string]: Builder } = {
 	cup = function(model, f, color)
 		local d, h = f.faceSize.X * 0.6, f.faceSize.Y * 0.5
 		shaped(model, "Cylinder", Vector3.new(d, h, d), faceTop(f, h / 2 - 0.1), color)
-		shaped(model, "Cylinder", Vector3.new(d * 0.85, 0.1, d * 0.85), faceTop(f, h - 0.05), DEFAULT_COLORS.coffee)
+		shaped(
+			model,
+			"Cylinder",
+			Vector3.new(d * 0.85, 0.1, d * 0.85),
+			faceTop(f, h - 0.05),
+			DEFAULT_COLORS.coffee
+		)
 	end,
 	coffee = function(model, f, color)
 		local s = f.bodySize
-		shaped(model, "Cylinder", Vector3.new(s.X * 0.85, 0.15, s.Z * 0.85), f.body * CFrame.new(0, s.Y / 2, 0), color)
+		shaped(
+			model,
+			"Cylinder",
+			Vector3.new(s.X * 0.85, 0.15, s.Z * 0.85),
+			f.body * CFrame.new(0, s.Y / 2, 0),
+			color
+		)
 	end,
 	bat = function(model, f, color)
 		local s = f.bodySize
@@ -94,11 +114,17 @@ local builders: { [string]: Builder } = {
 	end,
 	gun = function(model, f, color)
 		local s = f.bodySize
-		part(model, { Size = Vector3.new(0.4, 0.5, 1.6), CFrame = f.body * CFrame.new(s.X / 2 + 0.35, -s.Y * 0.1, -0.4), Color = color })
+		part(model, {
+			Size = Vector3.new(0.4, 0.5, 1.6),
+			CFrame = f.body * CFrame.new(s.X / 2 + 0.35, -s.Y * 0.1, -0.4),
+			Color = color,
+		})
 	end,
 	leaves = function(model, f, color)
 		for i = 0, 3 do
-			local at = faceTop(f, 0.3) * CFrame.Angles(0, i * math.pi / 2, math.rad(25)) * CFrame.new(0, 0.5, 0)
+			local at = faceTop(f, 0.3)
+				* CFrame.Angles(0, i * math.pi / 2, math.rad(25))
+				* CFrame.new(0, 0.5, 0)
 			part(model, { Size = Vector3.new(0.3, 1.2, 0.6), CFrame = at, Color = color })
 		end
 	end,
@@ -110,57 +136,109 @@ local builders: { [string]: Builder } = {
 	propeller = function(model, f, color)
 		local s = f.bodySize
 		local hub = f.body * CFrame.new(0, 0, -s.Z / 2 - 0.25)
-		part(model, { Shape = Enum.PartType.Ball, Size = Vector3.one * 0.6, CFrame = hub, Color = color })
-		part(model, { Size = Vector3.new(s.X * 1.1, 0.3, 0.15), CFrame = hub * CFrame.new(0, 0, -0.2), Color = color })
+		part(
+			model,
+			{ Shape = Enum.PartType.Ball, Size = Vector3.one * 0.6, CFrame = hub, Color = color }
+		)
+		part(model, {
+			Size = Vector3.new(s.X * 1.1, 0.3, 0.15),
+			CFrame = hub * CFrame.new(0, 0, -0.2),
+			Color = color,
+		})
 	end,
 	toilet = function(model, f, color)
 		local s = f.bodySize
 		local h = s.Y * 0.35
-		shaped(model, "Cylinder", Vector3.new(s.X * 1.8, h, s.X * 1.8), f.body * CFrame.new(0, -s.Y / 2 + h / 2, 0), color)
+		shaped(
+			model,
+			"Cylinder",
+			Vector3.new(s.X * 1.8, h, s.X * 1.8),
+			f.body * CFrame.new(0, -s.Y / 2 + h / 2, 0),
+			color
+		)
 	end,
 	hat = function(model, f, color)
 		local w = f.faceSize.X
 		shaped(model, "Cylinder", Vector3.new(w * 0.95, 0.15, w * 0.95), faceTop(f, -0.1), color)
-		shaped(model, "Cylinder", Vector3.new(w * 0.55, w * 0.5, w * 0.55), faceTop(f, w * 0.25 - 0.1), color)
+		shaped(
+			model,
+			"Cylinder",
+			Vector3.new(w * 0.55, w * 0.5, w * 0.55),
+			faceTop(f, w * 0.25 - 0.1),
+			color
+		)
 	end,
 	glasses = function(model, f, color)
 		local fs = f.faceSize
 		local at = f.face * CFrame.new(0, fs.Y * 0.12, -fs.Z * 0.5)
-		part(model, { Size = Vector3.new(fs.X * 0.75, fs.Y * 0.2, 0.15), CFrame = at, Color = color })
+		part(
+			model,
+			{ Size = Vector3.new(fs.X * 0.75, fs.Y * 0.2, 0.15), CFrame = at, Color = color }
+		)
 	end,
 	tutu = function(model, f, color)
 		local s = f.bodySize
-		shaped(model, "Cylinder", Vector3.new(s.X * 1.8, 0.35, s.Z * 1.8), f.body * CFrame.new(0, -s.Y * 0.3, 0), color)
+		shaped(
+			model,
+			"Cylinder",
+			Vector3.new(s.X * 1.8, 0.35, s.Z * 1.8),
+			f.body * CFrame.new(0, -s.Y * 0.3, 0),
+			color
+		)
 	end,
 	spikes = function(model, f, color)
 		local s = f.bodySize
 		for i = 0, 7 do
 			local angle = i * math.pi / 4
-			local at = f.body * CFrame.new(math.cos(angle) * s.X / 2, ((i % 3) - 1) * s.Y * 0.25, math.sin(angle) * s.Z / 2)
-			part(model, { Shape = Enum.PartType.Ball, Size = Vector3.one * 0.35, CFrame = at, Color = color })
+			local at = f.body
+				* CFrame.new(
+					math.cos(angle) * s.X / 2,
+					((i % 3) - 1) * s.Y * 0.25,
+					math.sin(angle) * s.Z / 2
+				)
+			part(model, {
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * 0.35,
+				CFrame = at,
+				Color = color,
+			})
 		end
 	end,
 	horns = function(model, f, color)
 		local fs = f.faceSize
 		for _, side in { -1, 1 } do
 			local at = f.face * CFrame.new(side * fs.X * 0.45, fs.Y * 0.35, 0)
-			part(model, { Shape = Enum.PartType.Ball, Size = Vector3.one * fs.X * 0.35, CFrame = at, Color = color })
+			part(model, {
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * fs.X * 0.35,
+				CFrame = at,
+				Color = color,
+			})
 		end
 	end,
 	horn = function(model, f, color)
 		local fs = f.faceSize
-		local at = f.face * CFrame.new(0, fs.Y * 0.15, -fs.Z * 0.5 - 0.3) * CFrame.Angles(math.rad(40), 0, 0)
+		local at = f.face
+			* CFrame.new(0, fs.Y * 0.15, -fs.Z * 0.5 - 0.3)
+			* CFrame.Angles(math.rad(40), 0, 0)
 		part(model, { Size = Vector3.new(0.4, 0.4, 1), CFrame = at, Color = color })
 	end,
 	helmet = function(model, f, color)
 		local fs = f.faceSize
-		shaped(model, "Ball", fs * 1.08, f.face * CFrame.new(0, fs.Y * 0.2, 0.05), color).Transparency = 0.2
+		shaped(model, "Ball", fs * 1.08, f.face * CFrame.new(0, fs.Y * 0.2, 0.05), color).Transparency =
+			0.2
 	end,
 	antenna = function(model, f, color)
 		local s = f.bodySize
 		local base = f.body * CFrame.new(s.X * 0.2, s.Y / 2 + 0.6, 0)
 		part(model, { Size = Vector3.new(0.15, 1.2, 0.15), CFrame = base, Color = color })
-		part(model, { Shape = Enum.PartType.Ball, Size = Vector3.one * 0.4, CFrame = base * CFrame.new(0, 0.7, 0), Color = Color3.fromRGB(255, 60, 60), Material = Enum.Material.Neon })
+		part(model, {
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * 0.4,
+			CFrame = base * CFrame.new(0, 0.7, 0),
+			Color = Color3.fromRGB(255, 60, 60),
+			Material = Enum.Material.Neon,
+		})
 	end,
 }
 

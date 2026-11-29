@@ -43,7 +43,11 @@ local function onBuy(player: Player, upgradeId: unknown)
 	end
 	local cost = Upgrades.costFor(def, level)
 	if data.gems < cost then
-		Notify.send(player, `You need {cost} gems for {def.displayName}. Unlock new brainrots in the Index to get gems!`, "error")
+		Notify.send(
+			player,
+			`You need {cost} gems for {def.displayName}. Unlock new brainrots in the Index to get gems!`,
+			"error"
+		)
 		return
 	end
 

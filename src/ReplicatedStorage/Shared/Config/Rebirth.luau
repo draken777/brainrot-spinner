@@ -6,8 +6,21 @@
 local Rebirth = {}
 
 local COSTS = {
-	65e3, 3.6e6, 215e6, 260e9, 3.5e12, 12.5e12, -- rebirths 1-6
-	1e14, 1.5e14, 1.4e15, 2e15, 1.7e16, 2.4e16, 2e17, 2.7e17, 3.6e17, -- rebirths 7-15
+	65e3,
+	3.6e6,
+	215e6,
+	260e9,
+	3.5e12,
+	12.5e12, -- rebirths 1-6
+	1e14,
+	1.5e14,
+	1.4e15,
+	2e15,
+	1.7e16,
+	2.4e16,
+	2e17,
+	2.7e17,
+	3.6e17, -- rebirths 7-15
 }
 local GROWTH_AFTER = 1.35 -- each rebirth past the list costs this much more than the last
 

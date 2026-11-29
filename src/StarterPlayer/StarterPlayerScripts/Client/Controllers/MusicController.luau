@@ -50,7 +50,12 @@ function MusicController.start()
 	applyVolume()
 
 	SettingsController.addToPanel("music", "Music", Components.Theme.Teal, "Background music")
-	SettingsController.addToPanel("sounds", "Sound Effects", Components.Theme.Teal, "Clicks, rolls and reward sounds")
+	SettingsController.addToPanel(
+		"sounds",
+		"Sound Effects",
+		Components.Theme.Teal,
+		"Clicks, rolls and reward sounds"
+	)
 	SettingsController.changed:Connect(function(name: string)
 		if name == "music" or name == "sounds" then
 			applyVolume()

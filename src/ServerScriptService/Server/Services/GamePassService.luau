@@ -39,7 +39,12 @@ local function checkOwnership(player: Player)
 		if data and (data.giftedPasses[def.id] or (tag and table.find(tag.passes, def.id))) then
 			grant(player, def)
 		elseif def.passId ~= 0 then
-			local ok, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, def.passId)
+			local ok, owns = pcall(
+				MarketplaceService.UserOwnsGamePassAsync,
+				MarketplaceService,
+				player.UserId,
+				def.passId
+			)
 			if ok and owns then
 				grant(player, def)
 			end

@@ -51,7 +51,13 @@ local function makeCard(holder: Frame, slot: number, width: number, gap: number)
 		Parent = holder,
 	})
 	-- Everything sits in one invisible button so the whole card is tappable.
-	local card = create("TextButton", { Name = "Card", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Parent = frame })
+	local card = create("TextButton", {
+		Name = "Card",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		Parent = frame,
+	})
 	local pop = create("UIScale", { Parent = card })
 	local glow = create("Frame", {
 		Name = "Glow",
@@ -62,7 +68,10 @@ local function makeCard(holder: Frame, slot: number, width: number, gap: number)
 		BackgroundTransparency = 0.6,
 		Parent = card,
 	}, { create("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
-	local glowStroke = create("UIStroke", { Color = Theme.Yellow, Thickness = 6, Transparency = 0.4, Parent = glow })
+	local glowStroke = create(
+		"UIStroke",
+		{ Color = Theme.Yellow, Thickness = 6, Transparency = 0.4, Parent = glow }
+	)
 	local icon = create("ImageLabel", {
 		Name = "Icon",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -72,17 +81,56 @@ local function makeCard(holder: Frame, slot: number, width: number, gap: number)
 		ScaleType = Enum.ScaleType.Fit,
 		Parent = card,
 	})
-	local title = label({ Name = "Title", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.74), Size = UDim2.fromScale(1, 0.24), Rotation = -6, Text = "", TextColor3 = Theme.Yellow, MaxTextSize = 30, Parent = card })
+	local title = label({
+		Name = "Title",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.74),
+		Size = UDim2.fromScale(1, 0.24),
+		Rotation = -6,
+		Text = "",
+		TextColor3 = Theme.Yellow,
+		MaxTextSize = 30,
+		Parent = card,
+	})
 	Components.textOutline(title, 3)
-	local tag = create("Frame", { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromScale(0.02, 0.04), Size = UDim2.fromScale(0.36, 0.17), Rotation = -12, BackgroundColor3 = Theme.Red, Parent = card }, {
+	local tag = create("Frame", {
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.fromScale(0.02, 0.04),
+		Size = UDim2.fromScale(0.36, 0.17),
+		Rotation = -12,
+		BackgroundColor3 = Theme.Red,
+		Parent = card,
+	}, {
 		Components.corner(8),
 		Components.stroke(Theme.Outline, 3),
 	})
-	local tagText = label({ Size = UDim2.fromScale(1, 1), Text = "OP!", MaxTextSize = 20, Parent = tag })
+	local tagText =
+		label({ Size = UDim2.fromScale(1, 1), Text = "OP!", MaxTextSize = 20, Parent = tag })
 	Components.textOutline(tagText, 2)
-	local priceRow = create("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.86), Size = UDim2.fromScale(0.9, 0.16), BackgroundTransparency = 1, Parent = card })
-	create("ImageLabel", { Size = UDim2.fromScale(0.22, 1), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 1, Image = Icons.robux or "", ScaleType = Enum.ScaleType.Fit, Parent = priceRow })
-	local price = label({ Position = UDim2.fromScale(0.24, 0), Size = UDim2.fromScale(0.76, 1), Text = "", TextColor3 = Theme.Cash, TextXAlignment = Enum.TextXAlignment.Left, MaxTextSize = 24, Parent = priceRow })
+	local priceRow = create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.86),
+		Size = UDim2.fromScale(0.9, 0.16),
+		BackgroundTransparency = 1,
+		Parent = card,
+	})
+	create("ImageLabel", {
+		Size = UDim2.fromScale(0.22, 1),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY,
+		BackgroundTransparency = 1,
+		Image = Icons.robux or "",
+		ScaleType = Enum.ScaleType.Fit,
+		Parent = priceRow,
+	})
+	local price = label({
+		Position = UDim2.fromScale(0.24, 0),
+		Size = UDim2.fromScale(0.76, 1),
+		Text = "",
+		TextColor3 = Theme.Cash,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		MaxTextSize = 24,
+		Parent = priceRow,
+	})
 	Components.textOutline(price, 2)
 
 	local self: Card
@@ -105,7 +153,11 @@ local function makeCard(holder: Frame, slot: number, width: number, gap: number)
 			self.def = def
 			self.paint()
 			pop.Scale = 0.6
-			TweenService:Create(pop, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			TweenService:Create(
+				pop,
+				TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Scale = 1 }
+			):Play()
 		end,
 	}
 
@@ -141,7 +193,10 @@ function ProductCardController.start()
 		Name = "ProductCards",
 		AnchorPoint = style.AnchorPoint,
 		Position = style.Position,
-		Size = UDim2.fromOffset(width * style.Count + style.Gap * (style.Count - 1), style.Size.Y.Offset),
+		Size = UDim2.fromOffset(
+			width * style.Count + style.Gap * (style.Count - 1),
+			style.Size.Y.Offset
+		),
 		BackgroundTransparency = 1,
 		Parent = UIController.screen(),
 	})
@@ -174,7 +229,12 @@ function ProductCardController.start()
 	for _, def in GamePasses.list do
 		player:GetAttributeChangedSignal(`Pass_{def.id}`):Connect(paintAll)
 		task.spawn(function()
-			local ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, def.passId, Enum.InfoType.GamePass)
+			local ok, info = pcall(
+				MarketplaceService.GetProductInfo,
+				MarketplaceService,
+				def.passId,
+				Enum.InfoType.GamePass
+			)
 			if ok and type(info) == "table" and info.PriceInRobux then
 				prices[def.id] = tostring(info.PriceInRobux)
 				paintAll()

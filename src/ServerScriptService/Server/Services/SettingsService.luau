@@ -13,17 +13,18 @@ local SettingsService = {}
 local canChange = RateLimit.new(0.05) -- only stops spam; normal clicking never hits it
 
 function SettingsService.start()
-	Net.event("SetSetting").OnServerEvent:Connect(function(player: Player, name: unknown, value: unknown)
-		local option = if typeof(name) == "string" then PlayerSettings[name] else nil
-		if not option or not DataTemplate.validSetting(option, value) then
-			return
-		end
-		local data = DataService.get(player)
-		if data and canChange(player) then
-			data.settings[name :: string] = value :: any
-			DataService.markChanged(player)
-		end
-	end)
+	Net.event("SetSetting").OnServerEvent
+		:Connect(function(player: Player, name: unknown, value: unknown)
+			local option = if typeof(name) == "string" then PlayerSettings[name] else nil
+			if not option or not DataTemplate.validSetting(option, value) then
+				return
+			end
+			local data = DataService.get(player)
+			if data and canChange(player) then
+				data.settings[name :: string] = value :: any
+				DataService.markChanged(player)
+			end
+		end)
 end
 
 return SettingsService
