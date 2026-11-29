@@ -35,3 +35,19 @@ is tinted (Gold, Emerald...). Tinted parts are cut into 7 horizontal bands named
 (1 = top), so Rainbow paints real rainbow stripes and RainbowController slowly cycles them.
 One import covers all 7 variants. Parts with transparency (the giraffe's helmet) get it from the
 batch JSON.
+
+## Shop buildings
+
+`shops.py` holds the four market buildings (dice_shop, potion_shop, pet_shop, fusion_machine), built
+by `make_shops.py` into `shops.fbx`, `shops.json`, `import_shops.luau` and `previews/shop_<id>.png`:
+
+```
+blender -b --python assets/models/make_shops.py                          # everything
+blender -b --python assets/models/make_shops.py -- previews dice_shop    # one preview
+```
+
+Import `shops.fbx` (File > Import 3D), then run `import_shops.luau`. It makes
+`ServerStorage.ShopMeshes.<id>`, pivoted on the building's ground point (the `Anchor` part) with the
+front facing -Z. Part name hints: `Glow*` = Neon, `Glass*` = Glass, `Collider` = the invisible solid
+part (everything else has no collision). `World/ShopModels.luau` places them; without a template the
+market and Fusion Machine fall back to the old part-built look.

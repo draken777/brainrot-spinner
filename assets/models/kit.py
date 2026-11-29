@@ -73,7 +73,7 @@ def capsule_profile(length, r1, r2, steps=3):
     return prof
 
 
-def sphere(rings=9, segments=SEGMENTS):
+def sphere(rings=8, segments=SEGMENTS):
     prof = [(math.sin(math.pi * i / rings), -math.cos(math.pi * i / rings)) for i in range(rings + 1)]
     prof[0], prof[-1] = (0, -1), (0, 1)
     return lathe(prof, segments)
@@ -123,10 +123,7 @@ def ell(p, c, r, rx=0.0, ry=0.0, rz=0.0):
     """Ellipsoid at c with radii r (a number or (rx, ry, rz))."""
     r = (r, r, r) if isinstance(r, (int, float)) else r
     big = max(r) > 1.2  # big balls need more faces to look round
-    # Small things (beads, bumps, eye shines, ruffles) look the same with far fewer faces.
-    tiny, small = max(r) < 0.12, max(r) < 0.22
-    shape = sphere(14, 28) if big else sphere(5, 10) if tiny else sphere(7, 14) if small else sphere()
-    return p.add(*shape, at(*c, *r, rx=rx, ry=ry, rz=rz))
+    return p.add(*(sphere(12, 24) if big else sphere()), at(*c, *r, rx=rx, ry=ry, rz=rz))
 
 
 def ell_stripes(p, c, r, offsets, width=0.12, bulge=0.03):
@@ -168,29 +165,43 @@ def shape(p, prof, c, sx=1.0, sy=1.0, sz=1.0, rx=0.0, ry=0.0, rz=0.0):
     return p.add(*lathe(prof), at(*c, sx, sy, sz, rx=rx, ry=ry, rz=rz))
 
 
-# ---------------------------------------------------------------- placing things on a surface
-
-def front(e, dx, dz, out=0.0):
-    """The point on the front (-Y) of ellipsoid e = (center, radii), dx right and dz up from its
-    center, moved `out` studs further forward (negative = into the surface). For a cylinder of
-    radius r, pass radii (r, r, 100)."""
-    (cx, cy, cz), (ax, ay, az) = e
-    t = max(0.0, 1 - (dx / ax) ** 2 - (dz / az) ** 2)
-    return (cx + dx, cy - ay * math.sqrt(t) - out, cz + dz)
+def thin(p, a, b, r1, r2=None, segments=8):
+    """A small rounded tube with fewer sides (seams, laces, whiskers, mouths): cheap on triangles."""
+    length = (Vector(b) - Vector(a)).length
+    return p.add(*lathe(capsule_profile(length, r1, r2 or r1, steps=2), segments), between(a, b))
 
 
-def turn(e, dx):
-    """Degrees to turn something at dx so it faces out from the ellipsoid's curve."""
-    return math.degrees(math.asin(max(-0.95, min(0.95, dx / e[1][0])))) * 0.8
+def dot(p, c, r):
+    """A small low-poly ball (eye highlights, rivets, seeds)."""
+    r = (r, r, r) if isinstance(r, (int, float)) else r
+    return p.add(*sphere(6, 10), at(*c, *r))
 
 
-def on_surface(e, direction, sink=0.0):
-    """Where a ray from e's center along `direction` meets its surface, pulled `sink` studs back
-    toward the center."""
-    (c, r), d = e, Vector(direction)
-    k = 1 / math.sqrt(sum((d[i] / r[i]) ** 2 for i in range(3)))
-    hit = Vector(c) + d * k
-    return tuple(hit - (hit - Vector(c)).normalized() * sink)
+def curve(p, points, r, segments=8):
+    """A smooth line of thin tubes through points (smiles, frowns, rope, vines)."""
+    for a, b in zip(points, points[1:]):
+        thin(p, a, b, r, segments=segments)
+    return p
+
+
+def surface(c, r, direction):
+    """The point on the ellipsoid (center c, radii r) in the given direction, and its outward normal."""
+    r = (r, r, r) if isinstance(r, (int, float)) else r
+    d = Vector(direction).normalized()
+    t = 1 / math.sqrt(sum((d[i] / r[i]) ** 2 for i in range(3)))
+    point = Vector(c) + d * t
+    normal = Vector([d[i] / r[i] ** 2 for i in range(3)]).normalized()
+    return point, normal
+
+
+def patch(p, c, r, direction, size, depth=0.04, lift=0.0):
+    """A flat oval stuck onto an ellipsoid body (spots, craters, bellies, buttons).
+    size is a number or (width, height); depth is how far it stands out."""
+    point, normal = surface(c, r, direction)
+    w, h = (size, size) if isinstance(size, (int, float)) else size
+    rot = Vector((0, 0, 1)).rotation_difference(normal).to_matrix().to_4x4()
+    # keep the patch's "height" running up the body where possible
+    return p.add(*sphere(6, 12), Matrix.Translation(point + normal * lift) @ rot @ Matrix.Diagonal((w, h, depth, 1)))
 
 
 # ---------------------------------------------------------------- a character
@@ -210,18 +221,18 @@ class Kit:
         self.parts.append(p)
         return p
 
-    def face(self, x, y, z, s=1.0, brows=None, mouth="flat", gap=None, teeth=False):
+    def face(self, x, y, z, s=1.0, brows=None, mouth="flat", gap=None, teeth=False, shine=True):
         """Cartoon face. (x, y, z) is the front surface between the eyes; s scales it.
         brows: angle in degrees (positive = angry, negative = worried), None for no brows.
-        mouth: "flat", "open", "smile", "grin" or None."""
+        mouth: "flat", "open", "smile", "grin", "frown" or None.
+        shine: a small white highlight on each pupil, so the eyes look alive."""
         g = 0.34 * s if gap is None else gap
         for side in (-1, 1):
-            ex = x + side * g
-            ell(self.eye, (ex, y + 0.07 * s, z), (0.28 * s, 0.15 * s, 0.34 * s))
-            # A big pupil looking straight ahead, with two white shines so the eyes look glossy.
-            ell(self.pupil, (ex + side * 0.02 * s, y - 0.06 * s, z - 0.03 * s), (0.15 * s, 0.06 * s, 0.19 * s))
-            ell(self.eye, (ex + side * 0.02 * s - 0.055 * s, y - 0.125 * s, z + 0.045 * s), (0.055 * s, 0.02 * s, 0.065 * s))
-            ell(self.eye, (ex + side * 0.02 * s + 0.06 * s, y - 0.12 * s, z - 0.1 * s), (0.025 * s, 0.015 * s, 0.028 * s))
+            ell(self.eye, (x + side * g, y + 0.07 * s, z), (0.28 * s, 0.15 * s, 0.34 * s))
+            px, pz = x + side * g * 0.88, z - 0.04 * s
+            ell(self.pupil, (px, y - 0.06 * s, pz), (0.11 * s, 0.05 * s, 0.13 * s))
+            if shine:
+                dot(self.eye, (px - 0.035 * s, y - 0.105 * s, pz + 0.05 * s), 0.035 * s)
             if brows is not None:
                 box(self.brow, (x + side * g, y - 0.02 * s, z + 0.45 * s), (0.45 * s, 0.1 * s, 0.1 * s), ry=-side * brows)
         mz = z - 0.7 * s
@@ -229,49 +240,12 @@ class Kit:
             ell(self.mouth, (x, y + 0.03 * s, mz), (0.38 * s, 0.08 * s, 0.1 * s))
         elif mouth == "open":
             ell(self.mouth, (x, y + 0.04 * s, mz), (0.3 * s, 0.09 * s, 0.24 * s))
-        elif mouth in ("smile", "grin"):
-            for i in range(-3, 4):
-                a = i / 3
-                ell(self.mouth, (x + a * 0.4 * s, y + 0.03 * s, mz + 0.14 * s * a * a), (0.09 * s, 0.07 * s, 0.07 * s))
+        elif mouth in ("smile", "grin", "frown"):
+            bend = -0.13 if mouth == "frown" else 0.14
+            pts = [(x + t * 0.4 * s, y + 0.03 * s, mz + bend * s * t * t) for t in (i / 3 for i in range(-3, 4))]
+            curve(self.mouth, pts, 0.065 * s)
         if mouth == "grin" or teeth:
             box(self.teeth, (x, y - 0.02 * s, mz + 0.08 * s), (0.36 * s, 0.06 * s, 0.12 * s))
-
-    def face_on(self, e, gap, z, s=1.0, brows=None, mouth="smile", mouth_z=None, mouth_w=1.0, blush=None):
-        """A cartoon face that sits on the front of ellipsoid e (see front()): white eyeballs with
-        big glossy pupils, optional brows (degrees, positive = angry), a mouth ("smile", "grin",
-        "open", "flat", "shark" or None) and optional blush (a Part). z and mouth_z are heights
-        relative to e's center, like front()'s dz."""
-        for side in (-1, 1):
-            dx = side * gap
-            rz = side * turn(e, dx)
-            ell(self.eye, front(e, dx, z, -0.05 * s), (0.26 * s, 0.13 * s, 0.32 * s), rz=rz)
-            px = dx + side * 0.02 * s
-            ell(self.pupil, front(e, px, z - 0.03 * s, 0.05 * s), (0.15 * s, 0.06 * s, 0.19 * s), rz=rz)
-            ell(self.eye, front(e, px - 0.055 * s, z + 0.03 * s, 0.105 * s), (0.055 * s, 0.02 * s, 0.065 * s), rz=rz)
-            ell(self.eye, front(e, px + 0.06 * s, z - 0.12 * s, 0.1 * s), (0.025 * s, 0.015 * s, 0.028 * s), rz=rz)
-            if brows is not None:
-                box(self.brow, front(e, dx, z + 0.42 * s, 0.03 * s), (0.44 * s, 0.09 * s, 0.11 * s), ry=-side * brows, rz=rz)
-            if blush is not None:
-                bx = side * (gap + 0.26 * s)
-                ell(blush, front(e, bx, z - 0.34 * s, -0.012), (0.15 * s, 0.04 * s, 0.09 * s), rz=side * turn(e, bx))
-        mz = z - 0.62 * s if mouth_z is None else mouth_z
-        w = 0.38 * s * mouth_w
-        if mouth in ("smile", "grin"):
-            for i in range(-3, 4):
-                a = i / 3
-                ell(self.mouth, front(e, a * w, mz + 0.13 * s * a * a, -0.01), (0.075 * s, 0.06 * s, 0.07 * s))
-            if mouth == "grin":
-                box(self.teeth, front(e, 0, mz + 0.07 * s, 0.0), (w * 1.3, 0.05 * s, 0.11 * s))
-        elif mouth == "open":
-            ell(self.mouth, front(e, 0, mz, -0.03), (w * 0.75, 0.08 * s, 0.24 * s))
-        elif mouth == "flat":
-            ell(self.mouth, front(e, 0, mz, -0.02), (w, 0.07 * s, 0.085 * s))
-        elif mouth == "shark":
-            ell(self.mouth, front(e, 0, mz, -0.03), (w * 1.3, 0.08 * s, 0.17 * s))
-            for i in range(-4, 5):
-                tx = i / 4 * w * 1.15
-                top = front(e, tx, mz + 0.12 * s * (1 - (i / 4) ** 2 * 0.5), 0.02)
-                cone(self.teeth, top, (top[0], top[1] - 0.01, top[2] - 0.17 * s), 0.055 * s)
 
     def legs(self, p, spots, top, r=0.2, foot=None, foot_size=1.0, bottom=0.2):
         """Straight legs from z=top down to the ground at each (x, y), with optional feet."""
