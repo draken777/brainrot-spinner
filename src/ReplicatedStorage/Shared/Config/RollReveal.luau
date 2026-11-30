@@ -14,6 +14,8 @@ export type LandingStyle = {
 	volume: number, -- landing sound (purchase / reward / bigWin, picked by rarity)
 	pitch: number, -- below 1 sounds heavier
 	hold: number, -- seconds the result stays up after landing
+	confetti: number, -- confetti pieces falling from the top, 0 = none
+	sparkles: number, -- light sparkles bursting out from the result, 0 = none
 }
 
 -- Holds stay close to 2.5 s so Auto and Speed Boost rolls still cut each other off the same way.
@@ -28,6 +30,8 @@ local Landing: { [Rarities.Rarity]: LandingStyle } = {
 		volume = 0.45,
 		pitch = 1.1,
 		hold = 2.3,
+		confetti = 0,
+		sparkles = 0,
 	},
 	Rare = {
 		flash = 0.2,
@@ -39,6 +43,8 @@ local Landing: { [Rarities.Rarity]: LandingStyle } = {
 		volume = 0.55,
 		pitch = 1.0,
 		hold = 2.35,
+		confetti = 0,
+		sparkles = 0,
 	},
 	Epic = {
 		flash = 0.4,
@@ -50,6 +56,8 @@ local Landing: { [Rarities.Rarity]: LandingStyle } = {
 		volume = 0.6,
 		pitch = 1.0,
 		hold = 2.45,
+		confetti = 0,
+		sparkles = 12,
 	},
 	Legendary = {
 		flash = 0.55,
@@ -61,6 +69,8 @@ local Landing: { [Rarities.Rarity]: LandingStyle } = {
 		volume = 0.65,
 		pitch = 1.0,
 		hold = 2.55,
+		confetti = 40,
+		sparkles = 18,
 	},
 	Mythic = {
 		flash = 0.65,
@@ -72,6 +82,8 @@ local Landing: { [Rarities.Rarity]: LandingStyle } = {
 		volume = 0.75,
 		pitch = 0.95,
 		hold = 2.65,
+		confetti = 50,
+		sparkles = 24,
 	},
 	Secret = {
 		flash = 0.75,
@@ -83,6 +95,8 @@ local Landing: { [Rarities.Rarity]: LandingStyle } = {
 		volume = 0.85,
 		pitch = 0.9,
 		hold = 2.75,
+		confetti = 70,
+		sparkles = 30,
 	},
 	Divine = {
 		flash = 0.85,
@@ -94,6 +108,8 @@ local Landing: { [Rarities.Rarity]: LandingStyle } = {
 		volume = 0.95,
 		pitch = 0.85,
 		hold = 2.85,
+		confetti = 80,
+		sparkles = 36,
 	},
 }
 
@@ -116,4 +132,8 @@ return table.freeze({
 		rollVolume = 0.8,
 	}),
 	Landing = table.freeze(Landing),
+	-- Screens this short or narrower (in pixels) count as small, like phones held sideways...
+	smallScreen = 500,
+	-- ...and get this share of the confetti and sparkles. Effects also caps each burst.
+	smallScreenPieces = 0.6,
 })

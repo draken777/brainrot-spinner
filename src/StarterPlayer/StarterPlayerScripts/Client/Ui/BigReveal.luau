@@ -21,6 +21,8 @@ local SILHOUETTE_SECONDS = 1.8
 local SHOW_SECONDS = 2.6
 local RAYS = 8
 local BLACK = Color3.new(0, 0, 0)
+local WOBBLE_FROM, WOBBLE_TO = 1, 4 -- build-up wobble in degrees, at the start and at the end
+local WOBBLE_FAST, WOBBLE_SLOW = math.pi * 2 * 9.5, math.pi * 2 * 6 -- radians per second
 
 function BigReveal.play(
 	parent: Instance,
@@ -108,7 +110,8 @@ function BigReveal.play(
 		Parent = screen,
 	})
 
-	-- Build-up: the shape slowly grows and shakes.
+	-- Build-up: the shape slowly grows and wobbles, harder as the reveal gets close. Two sine
+	-- waves at different speeds keep it smooth but uneven, like a shake without the jumps.
 	Components.playSound("roll", 0.8)
 	TweenService:Create(
 		scale,
@@ -117,8 +120,11 @@ function BigReveal.play(
 	):Play()
 	local elapsed = 0
 	while elapsed < SILHOUETTE_SECONDS do
-		viewport.Rotation = math.random(-3, 3)
-		elapsed += task.wait(0.05)
+		local t = elapsed / SILHOUETTE_SECONDS
+		local degrees = WOBBLE_FROM + (WOBBLE_TO - WOBBLE_FROM) * t * t
+		viewport.Rotation = degrees
+			* (0.65 * math.sin(elapsed * WOBBLE_FAST) + 0.35 * math.sin(elapsed * WOBBLE_SLOW))
+		elapsed += task.wait()
 	end
 	viewport.Rotation = 0
 

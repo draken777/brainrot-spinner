@@ -4,6 +4,8 @@
 -- its "1 in N" odds above and its name below. Two round buttons above the hotbar are always there:
 -- AUTO (keep rolling the dice you hold) and HIDE (show results as a short message instead); they
 -- live in RollButtons. How each rarity lands is tuned in Config/RollReveal.
+-- Landing effects (flash, confetti, sparkles) go in one layer that is cleared whenever a new roll
+-- starts or the popup hides, so nothing from one roll shows up in the next.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -24,7 +26,9 @@ local BrainrotViewport = require(script.Parent.Parent.Ui.BrainrotViewport)
 local BigReveal = require(script.Parent.Parent.Ui.BigReveal)
 local Components = require(script.Parent.Parent.Ui.Components)
 local Effects = require(script.Parent.Parent.Ui.Effects)
+local GlowRings = require(script.Parent.Parent.Ui.GlowRings)
 local RollButtons = require(script.Parent.RollButtons)
+local RollRules = require(script.Parent.RollRules)
 local SettingsController = require(script.Parent.SettingsController)
 local UIController = require(script.Parent.UIController)
 
@@ -39,20 +43,20 @@ RollRevealController.revealed = Signal.new() :: Signal.Signal<()>
 
 local CARD_WIDTH, CARD_HEIGHT = 260, 280 -- the spinning model's box
 local SPIN_SPEED = 1.6 -- model turns, radians per second
+-- Middle of the popup: a little high, so the AUTO and HIDE buttons stay clear.
+local CENTER = UDim2.fromScale(0.5, 0.42)
 
 local overlay: Frame
 local content: Frame
+local fxLayer: Frame -- holds the landing effects; cleared between rolls
 local stage: Frame
 local oddsLabel: TextLabel
 local nameLabel: TextLabel
 local detailLabel: TextLabel
 local popScale: UIScale
-local glow: { Frame } = {}
-local glowSize: { UDim2 } = {} -- each ring's resting size and transparency
-local glowFade: { number } = {}
-local ringTweens: { Tween } = {}
+local glow: GlowRings.GlowRings
 local scale: UIScale
-local shown: ViewportFrame? = nil
+local shown: ViewportFrame? = nil -- one viewport, reused for every brainrot shown
 local playId = 0
 local bigActive = false -- a fullscreen reveal is on screen
 local hidden = false -- HIDE: results as a short message, no popup (this session only)
@@ -81,93 +85,41 @@ local function quickResult(key: string, autoSold: boolean)
 	)
 end
 
--- How long each spin frame stays up: an ease-out curve from firstTick to lastTick, with as many
--- ticks as fit, scaled to fill the spin exactly. Built once; it never changes.
-local spinTicks: { number } = (function()
-	local spin = RollReveal.Spin
-	local function build(count: number): ({ number }, number)
-		local ticks, total = {}, 0
-		for i = 1, count do
-			local t = if count > 1 then (i - 1) / (count - 1) else 1
-			local wait = spin.firstTick + (spin.lastTick - spin.firstTick) * t ^ spin.curve
-			ticks[i] = wait
-			total += wait
-		end
-		return ticks, total
-	end
-	local count = 2
-	while true do
-		local _, longer = build(count + 1)
-		if longer > spin.seconds then
-			break
-		end
-		count += 1
-	end
-	local ticks, total = build(count)
-	for i, wait in ticks do
-		ticks[i] = wait * spin.seconds / total
-	end
-	return ticks
-end)()
-
--- A random brainrot from the dice for spin frame `index`: never the one just shown, and the last
--- frame is never the result, so every tick visibly switches and the landing reads as a change.
-local function spinPick(
-	dice: Dice.DiceDef,
-	index: number,
-	previous: string?,
-	result: string
-): string
-	local avoidResult = index == #spinTicks
-	local choices = {}
-	for _, id in dice.pool do
-		if id ~= previous and not (avoidResult and id == result) then
-			table.insert(choices, id)
-		end
-	end
-	if #choices == 0 then
-		return dice.pool[math.random(1, #dice.pool)] -- a one-brainrot dice: nothing else to show
-	end
-	return choices[math.random(1, #choices)]
+-- Removes every landing effect and puts the glow back at rest.
+local function clearEffects()
+	fxLayer:ClearAllChildren()
+	glow.reset()
 end
 
--- Chance of one particular brainrot (and variant) from this dice, as "1 in N" (base odds,
--- before luck).
-local function oneIn(
-	dice: Dice.DiceDef,
-	def: Brainrots.BrainrotDef,
-	variant: Variants.VariantDef?
-): string
-	local sameRarity = 0
-	for _, id in dice.pool do
-		if Brainrots.byId[id].rarity == def.rarity then
-			sameRarity += 1
-		end
-	end
-	local percent = (dice.weights[def.rarity] or 0) / math.max(sameRarity, 1)
-	if variant and variant.id ~= Variants.NORMAL then
-		percent *= variant.chance / 100
-	end
-	return `1 in {Format.formatNumber(math.max(1, math.floor(100 / percent + 0.5)))}`
+local function hideOverlay()
+	overlay.Visible = false
+	clearEffects()
 end
 
 local function show(dice: Dice.DiceDef, def: Brainrots.BrainrotDef, variant: Variants.VariantDef?)
-	if shown then
-		shown:Destroy()
+	local viewport = shown
+	if viewport then
+		BrainrotViewport.setModel(viewport, def, variant)
+	else
+		viewport = BrainrotViewport.create(
+			def,
+			stage,
+			UDim2.fromScale(0, 0),
+			UDim2.fromScale(1, 1),
+			variant
+		)
+		shown = viewport
 	end
-	shown =
-		BrainrotViewport.create(def, stage, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), variant)
-	local model = shown:FindFirstChildOfClass("Model")
-	local camera = shown.CurrentCamera
+	local view = viewport :: ViewportFrame
+	local model = view:FindFirstChildOfClass("Model")
+	local camera = view.CurrentCamera
 	if model and camera then
 		orbitCenter = model:GetBoundingBox().Position
 		orbitOffset = camera.CFrame.Position - orbitCenter
 	end
-	local color = if variant and variant.id ~= Variants.NORMAL
-		then variant.color
-		else Rarities[def.rarity].color
-	oddsLabel.Text = oneIn(dice, def, variant)
-	nameLabel.Text = if variant and variant.id ~= Variants.NORMAL
+	local special = variant and variant.id ~= Variants.NORMAL
+	oddsLabel.Text = RollRules.oneIn(dice, def, variant)
+	nameLabel.Text = if variant and special
 		then `{variant.displayName} {def.displayName}`
 		else def.displayName
 	nameLabel.TextColor3 = Color3.new(1, 1, 1)
@@ -178,72 +130,31 @@ local function show(dice: Dice.DiceDef, def: Brainrots.BrainrotDef, variant: Var
 		TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 		{ Scale = 1 }
 	):Play()
-	for _, ring in glow do
-		ring.BackgroundColor3 = color
-	end
+	glow.setColor(if variant and special then variant.color else Rarities[def.rarity].color)
 end
 
--- Stops any ring burst and puts the glow rings back at rest.
-local function resetRings()
-	for _, tween in ringTweens do
-		tween:Cancel()
+-- The landing effects, stronger and longer the rarer it is (Config/RollReveal Landing).
+local function land(style: RollReveal.LandingStyle, color: Color3, fit: number)
+	if style.flash > 0 then
+		Effects.flash(fxLayer, color, style.flash, style.flashTime)
 	end
-	table.clear(ringTweens)
-	for i, ring in glow do
-		ring.Size = glowSize[i]
-		ring.BackgroundTransparency = glowFade[i]
+	local size = workspace.CurrentCamera.ViewportSize
+	local pieces = if math.min(size.X, size.Y) <= RollReveal.smallScreen
+		then RollReveal.smallScreenPieces
+		else 1
+	if style.confetti > 0 then
+		Effects.confetti(fxLayer, style.confetti * pieces, color)
 	end
-end
-
--- The glow rings burst out quickly and brighter, then ease back to rest.
-local function burstRings(style: RollReveal.LandingStyle)
-	resetRings()
-	local outTime = style.ringTime * 0.35
-	for i, ring in glow do
-		local rest = glowSize[i]
-		local out = TweenService:Create(
-			ring,
-			TweenInfo.new(outTime, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
-			{
-				Size = UDim2.fromOffset(
-					rest.X.Offset * style.ringScale,
-					rest.Y.Offset * style.ringScale
-				),
-				BackgroundTransparency = glowFade[i] * 0.6,
-			}
-		)
-		local back = TweenService:Create(
-			ring,
-			TweenInfo.new(
-				style.ringTime - outTime,
-				Enum.EasingStyle.Sine,
-				Enum.EasingDirection.InOut
-			),
-			{ Size = rest, BackgroundTransparency = glowFade[i] }
-		)
-		out.Completed:Once(function(state: Enum.PlaybackState)
-			if state == Enum.PlaybackState.Completed then
-				back:Play()
-			end
-		end)
-		table.insert(ringTweens, out)
-		table.insert(ringTweens, back)
-		out:Play()
+	if style.sparkles > 0 then
+		Effects.sparkles(fxLayer, style.sparkles * pieces, color, CENTER, CARD_HEIGHT * fit)
 	end
-end
-
--- How the result lands. A variant counts as at least Rare, and a rare one (2.5% or less) as at
--- least Legendary, so special colors always get a flash.
-local function landingStyle(def: Brainrots.BrainrotDef, variant: Variants.VariantDef)
-	local floor = if variant.id == Variants.NORMAL then 1 elseif variant.chance <= 2.5 then 4 else 2
-	if Rarities[def.rarity].order < floor then
-		for rarity, info in Rarities do
-			if info.order == floor then
-				return RollReveal.Landing[rarity]
-			end
-		end
-	end
-	return RollReveal.Landing[def.rarity]
+	glow.burst(style.ringScale, style.ringTime)
+	scale.Scale = fit * (1 - style.zoom)
+	TweenService:Create(
+		scale,
+		TweenInfo.new(style.zoomTime, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		{ Scale = fit }
+	):Play()
 end
 
 local function play(diceId: string, resultKey: string, autoSold: boolean)
@@ -268,23 +179,24 @@ local function play(diceId: string, resultKey: string, autoSold: boolean)
 	end
 	-- Shrink to fit small screens, like phones.
 	local fit = math.min(1, workspace.CurrentCamera.ViewportSize.Y / 760)
+	clearEffects() -- the last roll's flash and confetti, if this roll cut it off
 	overlay.Visible = true
 	detailLabel.Text = `Rolling {dice.displayName}...`
 	scale.Scale = fit
-	resetRings()
 	local spin = RollReveal.Spin
 	Components.playSound("roll", spin.rollVolume)
 
 	-- Flick through the dice's brainrots, slowing down like a wheel; each tick a little higher.
+	local ticks = RollRules.ticks
 	local previous: string? = nil
-	for index, wait in spinTicks do
+	for index, wait in ticks do
 		if myPlay ~= playId then
 			break
 		end
-		previous = spinPick(dice, index, previous, result.id)
+		previous = RollRules.pick(dice, index, previous, result.id)
 		show(dice, Brainrots.byId[previous :: string])
 		if overlay.Visible then -- HIDE pressed mid-spin: keep spinning out of sight, but quietly
-			local t = if #spinTicks > 1 then (index - 1) / (#spinTicks - 1) else 1
+			local t = if #ticks > 1 then (index - 1) / (#ticks - 1) else 1
 			Components.playSound(
 				"click",
 				spin.tickVolume,
@@ -316,7 +228,7 @@ local function play(diceId: string, resultKey: string, autoSold: boolean)
 	-- Rare enough rolls get the fullscreen reveal instead; players pick the rarity in Settings.
 	local from = Rarities[SettingsController.get("revealFrom") :: any]
 	if from and order >= from.order and not autoSold then
-		overlay.Visible = false
+		hideOverlay()
 		bigActive = true
 		BigReveal.play(overlay.Parent :: Instance, result, variant, incomeText)
 		bigActive = false
@@ -325,31 +237,17 @@ local function play(diceId: string, resultKey: string, autoSold: boolean)
 	if autoSold then
 		detailLabel.Text = `Auto sold for {Format.money(Economy.sellPrice(resultKey))}`
 	end
-	-- The landing, stronger and longer the rarer it is (Config/RollReveal Landing).
-	local color = if special then variant.color else Rarities[result.rarity].color
-	local style = landingStyle(result, variant)
+	local style = RollRules.landing(result, variant)
 	Components.playSound(
 		if order >= 4 then "bigWin" elseif order >= 3 then "reward" else "purchase",
 		style.volume,
 		style.pitch
 	)
-	if style.flash > 0 then
-		Effects.flash(overlay, color, style.flash, style.flashTime)
-	end
-	if order >= 4 then
-		Effects.confetti(overlay, if order >= 6 then 70 else 40, color)
-	end
-	burstRings(style)
-	scale.Scale = fit * (1 - style.zoom)
-	TweenService:Create(
-		scale,
-		TweenInfo.new(style.zoomTime, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-		{ Scale = fit }
-	):Play()
+	land(style, if special then variant.color else Rarities[result.rarity].color, fit)
 
 	task.wait(style.hold)
 	if myPlay == playId then
-		overlay.Visible = false
+		hideOverlay()
 	end
 end
 
@@ -386,29 +284,21 @@ local function build()
 	-- Everything sits in a centered box so the pop-in scales around the middle of the screen.
 	content = create("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.42), -- a little high, so the AUTO and HIDE buttons stay clear
+		Position = CENTER,
 		Size = UDim2.fromOffset(760, 560),
 		BackgroundTransparency = 1,
 		Parent = overlay,
 	})
 	scale = create("UIScale", { Parent = content })
+	fxLayer = create("Frame", {
+		Name = "Effects",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = 20, -- above the popup, where the flash and confetti always were
+		Parent = overlay,
+	})
 
-	-- A soft glow behind the character: stacked circles, fainter as they grow.
-	for i, transparency in { 0.55, 0.7, 0.85 } do
-		local size = CARD_HEIGHT * (0.6 + i * 0.25)
-		glowSize[i] = UDim2.fromOffset(size, size)
-		glowFade[i] = transparency
-		table.insert(
-			glow,
-			create("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = glowSize[i],
-				BackgroundTransparency = transparency,
-				Parent = content,
-			}, { create("UICorner", { CornerRadius = UDim.new(0.5, 0) }) }) -- stays round as it grows
-		)
-	end
+	glow = GlowRings.new(content, CARD_HEIGHT)
 	pointer(-1)
 	pointer(1)
 
@@ -466,7 +356,7 @@ function RollRevealController.start()
 	RollButtons.build(function(isHidden: boolean)
 		hidden = isHidden
 		if hidden then
-			overlay.Visible = false
+			hideOverlay()
 		end
 	end)
 	SettingsController.addToPanel(

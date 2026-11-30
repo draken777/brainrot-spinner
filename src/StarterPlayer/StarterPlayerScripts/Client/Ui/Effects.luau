@@ -1,5 +1,6 @@
 --!strict
--- Short 2D screen effects: a colored flash and falling confetti. Each cleans itself up.
+-- Short 2D screen effects: a colored flash, falling confetti and a sparkle burst. All are frames
+-- (ParticleEmitters don't render in a ScreenGui), each plays once, and each cleans itself up.
 local TweenService = game:GetService("TweenService")
 
 local Components = require(script.Parent.Components)
@@ -7,6 +8,18 @@ local Components = require(script.Parent.Components)
 local create = Components.create
 
 local Effects = {}
+
+-- Hard cap on pieces in one burst, lower on small screens (phones).
+local MAX_PIECES, MAX_PIECES_SMALL, SMALL_SCREEN = 100, 50, 500
+local SPARKLE_LIFE = 0.9 -- the longest a sparkle lives; the whole burst is gone after this
+local WHITE = Color3.new(1, 1, 1)
+
+local function limit(count: number): number
+	local camera = workspace.CurrentCamera
+	local small = camera ~= nil
+		and math.min(camera.ViewportSize.X, camera.ViewportSize.Y) <= SMALL_SCREEN
+	return math.clamp(math.floor(count), 0, if small then MAX_PIECES_SMALL else MAX_PIECES)
+end
 
 local CONFETTI_COLORS = {
 	Color3.fromRGB(255, 90, 170),
@@ -37,9 +50,9 @@ function Effects.flash(parent: Instance, color: Color3, strength: number?, secon
 	tween:Play()
 end
 
--- Confetti pieces that fall and spin from the top of the screen. `count` stays small for phones.
+-- Confetti pieces that fall and spin from the top of the screen. `count` is capped (lower on phones).
 function Effects.confetti(parent: Instance, count: number, accent: Color3?)
-	for _ = 1, count do
+	for _ = 1, limit(count) do
 		local color = if accent and math.random() < 0.4
 			then accent
 			else CONFETTI_COLORS[math.random(1, #CONFETTI_COLORS)]
@@ -66,9 +79,58 @@ function Effects.confetti(parent: Instance, count: number, accent: Color3?)
 			piece:Destroy()
 		end)
 		task.delay(math.random() * 0.4, function()
-			tween:Play()
+			if piece.Parent then -- not cleared away before it started
+				tween:Play()
+			end
 		end)
 	end
+end
+
+-- A one-shot burst of light sparkles flying out from `center` up to `radius` pixels, shrinking
+-- and fading. Nothing loops: every piece is destroyed after SPARKLE_LIFE.
+function Effects.sparkles(
+	parent: Instance,
+	count: number,
+	color: Color3,
+	center: UDim2,
+	radius: number
+)
+	local pieces: { Frame } = {}
+	for _ = 1, limit(count) do
+		local size = math.random(6, 14)
+		local angle = math.random() * math.pi * 2
+		local reach = radius * (0.5 + math.random() * 0.5)
+		local life = SPARKLE_LIFE * (0.5 + math.random() * 0.5)
+		local piece = create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = center,
+			Size = UDim2.fromOffset(size, size),
+			Rotation = 45, -- a diamond
+			BackgroundColor3 = if math.random() < 0.5 then WHITE else color:Lerp(WHITE, 0.4),
+			BorderSizePixel = 0,
+			ZIndex = 22,
+			Parent = parent,
+		})
+		table.insert(pieces, piece)
+		TweenService
+			:Create(piece, TweenInfo.new(life, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+				Position = center
+					+ UDim2.fromOffset(math.cos(angle) * reach, math.sin(angle) * reach),
+				Size = UDim2.fromOffset(size * 0.3, size * 0.3),
+				Rotation = 45 + math.random(-90, 90),
+			})
+			:Play()
+		TweenService:Create(
+			piece,
+			TweenInfo.new(life, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ BackgroundTransparency = 1 }
+		):Play()
+	end
+	task.delay(SPARKLE_LIFE, function()
+		for _, piece in pieces do
+			piece:Destroy()
+		end
+	end)
 end
 
 -- Pops a GUI object in: starts small and springs to full size.
