@@ -27,7 +27,7 @@ local ROWS = 10
 -- Players kept off the boards (the game's owner asked for these): by user id, and by username
 -- for ones whose id isn't known. The game's creator is always left off too.
 local HIDDEN_IDS: { [number]: boolean } = { [125870141] = true } -- DrakenG
-local HIDDEN_NAMES: { [string]: boolean } = { drakeng = true, theshamil35 = true, ssorkun35 = true }
+local HIDDEN_NAMES: { [string]: boolean } = { drakeng = true, theshamil35 = true }
 local EXTRA_ROWS = 5 -- read a few more, so hidden ones don't leave gaps
 local BOARD_SPACING = 18 -- studs between board centers, side by side
 local MAX_SCORE = 2 ^ 53 -- OrderedDataStore values must be whole numbers in range
