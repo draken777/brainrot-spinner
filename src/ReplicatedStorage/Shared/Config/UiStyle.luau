@@ -47,7 +47,10 @@ return table.freeze({
 	TopBar = table.freeze({
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 6),
-		ButtonSize = UDim2.fromOffset(150, 46),
+		-- Shop, Base and Fusion. 3 x 130 + 2 x 8 = 406 wide, which stays clear of the free gift
+		-- button on the smallest phones (640 x 360 at the 0.65 minimum scale).
+		ButtonSize = UDim2.fromOffset(130, 46),
+		Padding = 8,
 	}),
 
 	-- Cash and gems.

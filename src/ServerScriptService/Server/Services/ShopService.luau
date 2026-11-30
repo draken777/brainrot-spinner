@@ -1,6 +1,6 @@
 --!strict
 -- The market area at the end of the escalators: builds the stalls, sells dice, and handles the
--- Shop and Base teleport buttons. The server checks every purchase.
+-- Shop, Base and Fusion teleport buttons. The server checks every purchase.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Dice = require(ReplicatedStorage.Shared.Config.Dice)
@@ -54,7 +54,10 @@ local function onBuyDice(player: Player, diceId: unknown, amount: unknown)
 end
 
 local function onTeleport(player: Player, destination: unknown)
-	if (destination ~= "shop" and destination ~= "base") or not canTeleport(player) then
+	if
+		(destination ~= "shop" and destination ~= "base" and destination ~= "fusion")
+		or not canTeleport(player)
+	then
 		return
 	end
 	local character = player.Character
@@ -63,6 +66,8 @@ local function onTeleport(player: Player, destination: unknown)
 	end
 	if destination == "shop" then
 		character:PivotTo(market.arrival)
+	elseif destination == "fusion" then
+		character:PivotTo(Layout.FusionArrival)
 	else
 		PlotService.sendHome(player)
 	end

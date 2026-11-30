@@ -87,7 +87,7 @@ local function buildHud()
 	})
 	scaleWithScreen(money)
 
-	-- Shop and Base sit on top, above the cash.
+	-- Shop, Base and Fusion sit on top, above the cash.
 	topBar = create("Frame", {
 		Position = UDim2.fromOffset(-30, 0),
 		Size = UDim2.new(1, 60, 0, 40),
@@ -97,7 +97,7 @@ local function buildHud()
 		create("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			Padding = UDim.new(0, 10),
+			Padding = UDim.new(0, UiStyle.TopBar.Padding),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})

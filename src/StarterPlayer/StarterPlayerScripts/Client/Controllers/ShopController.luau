@@ -1,5 +1,5 @@
 --!strict
--- Shop and Base buttons at the top of the screen (teleports), and opening a stall's menu when its prompt is used.
+-- Shop, Base and Fusion buttons at the top of the screen (teleports), and opening a stall's menu when its prompt is used.
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -19,6 +19,9 @@ function ShopController.start()
 	end)
 	UIController.addTopButton("Base", Theme.Teal, function()
 		teleport:FireServer("base")
+	end)
+	UIController.addTopButton("Fusion", Theme.Purple, function()
+		teleport:FireServer("fusion")
 	end)
 
 	-- Market stall prompts carry the name of the menu they open.
