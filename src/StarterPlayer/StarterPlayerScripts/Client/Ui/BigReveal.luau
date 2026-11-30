@@ -22,7 +22,12 @@ local SHOW_SECONDS = 2.6
 local RAYS = 8
 local BLACK = Color3.new(0, 0, 0)
 
-function BigReveal.play(parent: Instance, def: Brainrots.BrainrotDef, variant: Variants.VariantDef, incomeText: string)
+function BigReveal.play(
+	parent: Instance,
+	def: Brainrots.BrainrotDef,
+	variant: Variants.VariantDef,
+	incomeText: string
+)
 	local special = variant.id ~= Variants.NORMAL
 	local color = if special then variant.color else Rarities[def.rarity].color
 
@@ -36,7 +41,10 @@ function BigReveal.play(parent: Instance, def: Brainrots.BrainrotDef, variant: V
 		Parent = parent,
 	}, {
 		create("UIGradient", {
-			Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.35), color:Lerp(BLACK, 0.55)),
+			Color = ColorSequence.new(
+				color:Lerp(Color3.new(1, 1, 1), 0.35),
+				color:Lerp(BLACK, 0.55)
+			),
 			Rotation = 90,
 		}),
 	})
@@ -68,7 +76,13 @@ function BigReveal.play(parent: Instance, def: Brainrots.BrainrotDef, variant: V
 	end)
 
 	-- The character, first as a black shape (the viewport is tinted black).
-	local viewport = BrainrotViewport.create(def, screen, UDim2.fromScale(0.2, 0.08), UDim2.fromScale(0.6, 0.66), variant)
+	local viewport = BrainrotViewport.create(
+		def,
+		screen,
+		UDim2.fromScale(0.2, 0.08),
+		UDim2.fromScale(0.6, 0.66),
+		variant
+	)
 	viewport.ZIndex = 32
 	viewport.ImageColor3 = BLACK
 	local scale = create("UIScale", { Scale = 0.8, Parent = viewport })
@@ -96,7 +110,11 @@ function BigReveal.play(parent: Instance, def: Brainrots.BrainrotDef, variant: V
 
 	-- Build-up: the shape slowly grows and shakes.
 	Components.playSound("roll", 0.8)
-	TweenService:Create(scale, TweenInfo.new(SILHOUETTE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 1 }):Play()
+	TweenService:Create(
+		scale,
+		TweenInfo.new(SILHOUETTE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+		{ Scale = 1 }
+	):Play()
 	local elapsed = 0
 	while elapsed < SILHOUETTE_SECONDS do
 		viewport.Rotation = math.random(-3, 3)
@@ -110,7 +128,11 @@ function BigReveal.play(parent: Instance, def: Brainrots.BrainrotDef, variant: V
 	Effects.confetti(screen, 50, color)
 	Components.playSound("bigWin", 0.9)
 	scale.Scale = 1.25
-	TweenService:Create(scale, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(
+		scale,
+		TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		{ Scale = 1 }
+	):Play()
 	title.Text = if special then `{variant.displayName} {def.displayName}` else def.displayName
 	title.TextColor3 = Color3.new(1, 1, 1)
 	local kind = if special then `{variant.displayName} {def.rarity}` else def.rarity

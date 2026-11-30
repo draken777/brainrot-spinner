@@ -34,7 +34,11 @@ local SOUNDS = Audio.Sfx
 
 local Components = { Theme = Theme, soundsOn = true } -- soundsOn: the player's Sound Effects option
 
-function Components.create(className: string, props: { [string]: any }, children: { Instance }?): any
+function Components.create(
+	className: string,
+	props: { [string]: any },
+	children: { Instance }?
+): any
 	local instance = Instance.new(className)
 	for key, value in props do
 		if key ~= "Parent" then
@@ -88,15 +92,20 @@ end
 
 function Components.padding(px: number): UIPadding
 	local p = UDim.new(0, px)
-	return Components.create("UIPadding", { PaddingTop = p, PaddingBottom = p, PaddingLeft = p, PaddingRight = p })
+	return Components.create(
+		"UIPadding",
+		{ PaddingTop = p, PaddingBottom = p, PaddingLeft = p, PaddingRight = p }
+	)
 end
 
-function Components.playSound(name: string, volume: number?)
+-- `pitch` is the playback speed (1 = normal); higher sounds higher and shorter.
+function Components.playSound(name: string, volume: number?, pitch: number?)
 	local id = SOUNDS[name]
 	if id and Components.soundsOn then
 		local sound = Instance.new("Sound")
 		sound.SoundId = id
 		sound.Volume = volume or 0.5
+		sound.PlaybackSpeed = pitch or 1
 		SoundService:PlayLocalSound(sound)
 		sound:Destroy()
 	end
@@ -115,7 +124,10 @@ function Components.label(props: { [string]: any }): TextLabel
 		end
 	end
 	local label = Components.create("TextLabel", defaults)
-	Components.create("UITextSizeConstraint", { MaxTextSize = props.MaxTextSize or 28, Parent = label })
+	Components.create(
+		"UITextSizeConstraint",
+		{ MaxTextSize = props.MaxTextSize or 28, Parent = label }
+	)
 	return label
 end
 
@@ -189,7 +201,10 @@ function Components.button(props: { [string]: any }, onClick: () -> ()): TextBut
 		Components.corner(BUTTONS.Corner),
 		Components.stroke(Theme.Outline, BUTTONS.Outline),
 		Components.create("UITextSizeConstraint", { MaxTextSize = props.MaxTextSize or 24 }),
-		Components.create("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }),
+		Components.create(
+			"UIPadding",
+			{ PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }
+		),
 		Components.gloss(),
 	})
 	if props.Icon then
@@ -223,7 +238,10 @@ function Components.card(parent: Instance, order: number, height: number): Frame
 	}, {
 		Components.corner(10),
 		Components.padding(8),
-		Components.create("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(215, 210, 230)) }),
+		Components.create("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(215, 210, 230)),
+		}),
 	})
 end
 
@@ -240,9 +258,10 @@ function Components.progressBar(parent: Instance, props: { [string]: any }): (Fr
 		BackgroundColor3 = props.Color or Theme.Green,
 		Parent = bar,
 	}, { Components.corner(6) })
-	return bar, function(alpha: number)
-		fill.Size = UDim2.fromScale(math.clamp(alpha, 0, 1), 1)
-	end
+	return bar,
+		function(alpha: number)
+			fill.Size = UDim2.fromScale(math.clamp(alpha, 0, 1), 1)
+		end
 end
 
 return Components
