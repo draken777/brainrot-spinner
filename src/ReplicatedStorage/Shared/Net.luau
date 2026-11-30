@@ -2,7 +2,7 @@
 -- RemoteEvents, created by the server at runtime in ReplicatedStorage.Remotes.
 -- Client -> server: Teleport, BuyDice, BuyPotion, BuyPet, EquipPet, SellUnit, SellAll, HoldUnit,
 --   PlaceBest, BuyUpgrade, Rebirth, ClaimDaily, ClaimQuest, ClaimGift, SetSetting, Fuse,
---   TradeRespond, TradeAction, FuseRecipe, UsePotion
+--   TradeRespond, TradeAction, FuseRecipe, UsePotion, BuyCosmetic, EquipCosmetic
 -- Server -> client: PlayerState, RollResult, Notify, Announce, TradeInvite, TradeUpdate
 -- Dice are rolled by using the dice Tool, which the server handles directly.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -35,6 +35,8 @@ local NAMES = {
 	"TradeUpdate",
 	"FuseRecipe",
 	"UsePotion",
+	"BuyCosmetic",
+	"EquipCosmetic",
 }
 
 local isServer = RunService:IsServer()

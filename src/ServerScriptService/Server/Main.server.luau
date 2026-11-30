@@ -21,6 +21,7 @@ local order = {
 	"UpgradeService",
 	"PotionService",
 	"PetService",
+	"CosmeticService",
 	"RebirthService",
 	"EventService",
 	"SettingsService",

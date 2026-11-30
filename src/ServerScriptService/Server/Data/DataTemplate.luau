@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Brainrots = require(ReplicatedStorage.Shared.Config.Brainrots)
+local Cosmetics = require(ReplicatedStorage.Shared.Config.Cosmetics)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local PlayerSettings = require(ReplicatedStorage.Shared.Config.PlayerSettings)
 local Settings = require(ReplicatedStorage.Shared.Config.Settings)
@@ -37,10 +38,12 @@ export type PlayerData = {
 	tag: string, -- Config/Tags id the owner gave this player, or "" for none
 	potionStock: { window: number, bought: { [string]: number } }, -- potions bought this hour
 	settings: { [string]: boolean | string }, -- see Config/PlayerSettings
+	-- Gem cosmetics (Config/Cosmetics): ids owned, and category -> the equipped id. Looks only.
+	cosmetics: { owned: { [string]: boolean }, equipped: { [string]: string } },
 	friends: number?, -- not saved; FriendService fills it in each session
 }
 
-local VERSION = 5
+local VERSION = 6
 
 -- MIGRATIONS[n] turns version n data into version n + 1 data.
 local MIGRATIONS: { [number]: (any) -> any } = {
@@ -77,6 +80,10 @@ local MIGRATIONS: { [number]: (any) -> any } = {
 			end
 		end
 		raw.gems = gems
+		return raw
+	end,
+	-- v6 added gem cosmetics; nothing owned yet.
+	[5] = function(raw)
 		return raw
 	end,
 }
@@ -117,6 +124,7 @@ local function new(): PlayerData
 		tag = "",
 		potionStock = { window = 0, bought = {} },
 		settings = defaultSettings(),
+		cosmetics = { owned = {}, equipped = {} },
 	}
 end
 
@@ -248,6 +256,26 @@ local function migrate(raw: any): PlayerData
 	end
 	if type(raw.equippedPet) == "string" and data.pets[raw.equippedPet] then
 		data.equippedPet = raw.equippedPet
+	end
+
+	-- Cosmetics removed from the game are dropped; an equip must be owned and in its category.
+	if type(raw.cosmetics) == "table" then
+		copyTrueSet(raw.cosmetics.owned, data.cosmetics.owned)
+		for id in data.cosmetics.owned do
+			if not Cosmetics.byId[id] then
+				data.cosmetics.owned[id] = nil
+			end
+		end
+		local equipped = raw.cosmetics.equipped
+		if type(equipped) == "table" then
+			for _, category in Cosmetics.CATEGORIES do
+				local id = equipped[category]
+				local def = if type(id) == "string" then Cosmetics.byId[id] else nil
+				if def and def.category == category and data.cosmetics.owned[def.id] then
+					data.cosmetics.equipped[category] = def.id
+				end
+			end
+		end
 	end
 
 	if type(raw.settings) == "table" then

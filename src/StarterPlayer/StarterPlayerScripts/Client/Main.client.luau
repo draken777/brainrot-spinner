@@ -27,6 +27,7 @@ local order = {
 	"UpgradeController",
 	"RebirthController",
 	"IndexController",
+	"CosmeticsController", -- after Index, so it is the last tile in the left menu grid
 	"RewardsController",
 	"FusionController",
 	"GamePassController",
