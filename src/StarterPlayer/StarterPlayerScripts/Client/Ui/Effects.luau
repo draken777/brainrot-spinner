@@ -16,16 +16,21 @@ local CONFETTI_COLORS = {
 	Color3.fromRGB(160, 100, 255),
 }
 
--- A full-screen flash of `color` that fades out.
-function Effects.flash(parent: Instance, color: Color3)
+-- A full-screen flash of `color` that fades out. `strength` is its peak opacity (default 0.65),
+-- `seconds` how long the fade takes (default 0.5).
+function Effects.flash(parent: Instance, color: Color3, strength: number?, seconds: number?)
 	local frame = create("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = color,
-		BackgroundTransparency = 0.35,
+		BackgroundTransparency = 1 - math.clamp(strength or 0.65, 0, 1),
 		ZIndex = 20,
 		Parent = parent,
 	})
-	local tween = TweenService:Create(frame, TweenInfo.new(0.5), { BackgroundTransparency = 1 })
+	local tween = TweenService:Create(
+		frame,
+		TweenInfo.new(seconds or 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ BackgroundTransparency = 1 }
+	)
 	tween.Completed:Once(function()
 		frame:Destroy()
 	end)

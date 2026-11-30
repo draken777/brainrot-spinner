@@ -2,7 +2,8 @@
 -- Rolling animation after a dice roll: the dice's brainrots spin in 3D in the middle of the screen
 -- on a soft glow, switching faster then slower, and land on the one the server picked. Each shows
 -- its "1 in N" odds above and its name below. Two round buttons above the hotbar are always there:
--- AUTO (keep rolling the dice you hold) and HIDE (show results as a short message instead).
+-- AUTO (keep rolling the dice you hold) and HIDE (show results as a short message instead); they
+-- live in RollButtons. How each rarity lands is tuned in Config/RollReveal.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,7 +14,6 @@ local Dice = require(ReplicatedStorage.Shared.Config.Dice)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local GamePasses = require(ReplicatedStorage.Shared.Config.GamePasses)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
-local Icons = require(ReplicatedStorage.Shared.Config.Icons)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Rarities = require(ReplicatedStorage.Shared.Config.Rarities)
 local RollReveal = require(ReplicatedStorage.Shared.Config.RollReveal)
@@ -24,6 +24,7 @@ local BrainrotViewport = require(script.Parent.Parent.Ui.BrainrotViewport)
 local BigReveal = require(script.Parent.Parent.Ui.BigReveal)
 local Components = require(script.Parent.Parent.Ui.Components)
 local Effects = require(script.Parent.Parent.Ui.Effects)
+local RollButtons = require(script.Parent.RollButtons)
 local SettingsController = require(script.Parent.SettingsController)
 local UIController = require(script.Parent.UIController)
 
@@ -36,7 +37,6 @@ local RollRevealController = {}
 RollRevealController.pending = {} :: { [string]: number }
 RollRevealController.revealed = Signal.new() :: Signal.Signal<()>
 
-local SHOW_SECONDS = 2.5
 local CARD_WIDTH, CARD_HEIGHT = 260, 280 -- the spinning model's box
 local SPIN_SPEED = 1.6 -- model turns, radians per second
 
@@ -48,6 +48,9 @@ local nameLabel: TextLabel
 local detailLabel: TextLabel
 local popScale: UIScale
 local glow: { Frame } = {}
+local glowSize: { UDim2 } = {} -- each ring's resting size and transparency
+local glowFade: { number } = {}
+local ringTweens: { Tween } = {}
 local scale: UIScale
 local shown: ViewportFrame? = nil
 local playId = 0
@@ -180,6 +183,69 @@ local function show(dice: Dice.DiceDef, def: Brainrots.BrainrotDef, variant: Var
 	end
 end
 
+-- Stops any ring burst and puts the glow rings back at rest.
+local function resetRings()
+	for _, tween in ringTweens do
+		tween:Cancel()
+	end
+	table.clear(ringTweens)
+	for i, ring in glow do
+		ring.Size = glowSize[i]
+		ring.BackgroundTransparency = glowFade[i]
+	end
+end
+
+-- The glow rings burst out quickly and brighter, then ease back to rest.
+local function burstRings(style: RollReveal.LandingStyle)
+	resetRings()
+	local outTime = style.ringTime * 0.35
+	for i, ring in glow do
+		local rest = glowSize[i]
+		local out = TweenService:Create(
+			ring,
+			TweenInfo.new(outTime, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+			{
+				Size = UDim2.fromOffset(
+					rest.X.Offset * style.ringScale,
+					rest.Y.Offset * style.ringScale
+				),
+				BackgroundTransparency = glowFade[i] * 0.6,
+			}
+		)
+		local back = TweenService:Create(
+			ring,
+			TweenInfo.new(
+				style.ringTime - outTime,
+				Enum.EasingStyle.Sine,
+				Enum.EasingDirection.InOut
+			),
+			{ Size = rest, BackgroundTransparency = glowFade[i] }
+		)
+		out.Completed:Once(function(state: Enum.PlaybackState)
+			if state == Enum.PlaybackState.Completed then
+				back:Play()
+			end
+		end)
+		table.insert(ringTweens, out)
+		table.insert(ringTweens, back)
+		out:Play()
+	end
+end
+
+-- How the result lands. A variant counts as at least Rare, and a rare one (2.5% or less) as at
+-- least Legendary, so special colors always get a flash.
+local function landingStyle(def: Brainrots.BrainrotDef, variant: Variants.VariantDef)
+	local floor = if variant.id == Variants.NORMAL then 1 elseif variant.chance <= 2.5 then 4 else 2
+	if Rarities[def.rarity].order < floor then
+		for rarity, info in Rarities do
+			if info.order == floor then
+				return RollReveal.Landing[rarity]
+			end
+		end
+	end
+	return RollReveal.Landing[def.rarity]
+end
+
 local function play(diceId: string, resultKey: string, autoSold: boolean)
 	local dice = Dice.byId[diceId]
 	local result, variant = Economy.unit(resultKey)
@@ -205,6 +271,7 @@ local function play(diceId: string, resultKey: string, autoSold: boolean)
 	overlay.Visible = true
 	detailLabel.Text = `Rolling {dice.displayName}...`
 	scale.Scale = fit
+	resetRings()
 	local spin = RollReveal.Spin
 	Components.playSound("roll", spin.rollVolume)
 
@@ -258,24 +325,29 @@ local function play(diceId: string, resultKey: string, autoSold: boolean)
 	if autoSold then
 		detailLabel.Text = `Auto sold for {Format.money(Economy.sellPrice(resultKey))}`
 	end
+	-- The landing, stronger and longer the rarer it is (Config/RollReveal Landing).
 	local color = if special then variant.color else Rarities[result.rarity].color
+	local style = landingStyle(result, variant)
 	Components.playSound(
-		if order >= 4 then "bigWin" elseif order >= 3 then "reward" else "purchase"
+		if order >= 4 then "bigWin" elseif order >= 3 then "reward" else "purchase",
+		style.volume,
+		style.pitch
 	)
-	if order >= 3 or special then
-		Effects.flash(overlay, color)
+	if style.flash > 0 then
+		Effects.flash(overlay, color, style.flash, style.flashTime)
 	end
 	if order >= 4 then
 		Effects.confetti(overlay, if order >= 6 then 70 else 40, color)
 	end
-	scale.Scale = fit * 0.7
+	burstRings(style)
+	scale.Scale = fit * (1 - style.zoom)
 	TweenService:Create(
 		scale,
-		TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		TweenInfo.new(style.zoomTime, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 		{ Scale = fit }
 	):Play()
 
-	task.wait(SHOW_SECONDS)
+	task.wait(style.hold)
 	if myPlay == playId then
 		overlay.Visible = false
 	end
@@ -324,15 +396,17 @@ local function build()
 	-- A soft glow behind the character: stacked circles, fainter as they grow.
 	for i, transparency in { 0.55, 0.7, 0.85 } do
 		local size = CARD_HEIGHT * (0.6 + i * 0.25)
+		glowSize[i] = UDim2.fromOffset(size, size)
+		glowFade[i] = transparency
 		table.insert(
 			glow,
 			create("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(size, size),
+				Size = glowSize[i],
 				BackgroundTransparency = transparency,
 				Parent = content,
-			}, { Components.corner(math.floor(size / 2)) })
+			}, { create("UICorner", { CornerRadius = UDim.new(0.5, 0) }) }) -- stays round as it grows
 		)
 	end
 	pointer(-1)
@@ -387,75 +461,14 @@ local function build()
 	end)
 end
 
--- A big round dark button with an icon and a word under it, for the bar above the hotbar.
-local function roundButton(
-	name: string,
-	icon: string,
-	order: number,
-	onClick: () -> ()
-): (TextButton, TextLabel)
-	local button = Components.button({
-		Name = name,
-		Text = "",
-		Color = Color3.fromRGB(35, 28, 55),
-		Size = UDim2.fromOffset(76, 76),
-		Position = UDim2.fromOffset((order - 1) * 94, 0),
-		Parent = UIController.bottomBar(),
-	}, onClick)
-	button:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
-	create(
-		"ImageLabel",
-		{
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0.08),
-			Size = UDim2.fromScale(0.56, 0.56),
-			BackgroundTransparency = 1,
-			Image = icon,
-			ScaleType = Enum.ScaleType.Fit,
-			Parent = button,
-		}
-	)
-	local word = label({
-		Position = UDim2.fromScale(0, 0.64),
-		Size = UDim2.fromScale(1, 0.3),
-		Text = name,
-		MaxTextSize = 18,
-		Parent = button,
-	})
-	Components.textOutline(word, 2)
-	return button, word
-end
-
-local function buildButtons()
-	UIController.bottomBar().ZIndex = 20 -- above the roll popup
-	local auto, autoWord = roundButton("AUTO", Icons.autoSpin or "", 1, function()
-		SettingsController.set("autoSpin", SettingsController.get("autoSpin") ~= true)
-	end)
-	local function paintAuto()
-		local on = SettingsController.get("autoSpin") == true
-		auto.BackgroundColor3 = if on then Components.Theme.Green else Color3.fromRGB(35, 28, 55)
-		autoWord.Text = if on then "AUTO ON" else "AUTO"
-	end
-	SettingsController.changed:Connect(paintAuto)
-	State.changed:Connect(paintAuto)
-	paintAuto()
-
-	local hide: TextButton, hideWord: TextLabel
-	hide, hideWord = roundButton("HIDE", Icons.hide or "", 2, function()
-		hidden = not hidden
+function RollRevealController.start()
+	build()
+	RollButtons.build(function(isHidden: boolean)
+		hidden = isHidden
 		if hidden then
 			overlay.Visible = false
 		end
-		hide.BackgroundColor3 = if hidden
-			then Components.Theme.Purple
-			else Color3.fromRGB(35, 28, 55)
-		hideWord.Text = if hidden then "SHOW" else "HIDE"
 	end)
-end
-
-function RollRevealController.start()
-	build()
-	buildButtons()
 	SettingsController.addToPanel(
 		"revealFrom",
 		"Cutscene from",
